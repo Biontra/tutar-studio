@@ -117,12 +117,25 @@ def audit(args):
                 value = "\n".join(m["content"] for m in row["messages"] if m["role"] == role and m.get("content"))
                 if value != record[key]:
                     errors.append(["review", line, f"{key} differs from training export"])
+    raw_human = (args.source.parent / "human_dialogues.txt").read_text(encoding="utf-8")
+    human_blocks = [
+        tuple(text.strip() for text in re.findall(r"(?m)^KULLANICI:[ \t]*(.+)$", block))
+        for block in re.split(r"(?m)^### SOHBET[ \t]*$", raw_human)
+        if block.strip()
+    ]
+    human_export = [
+        tuple(m["content"].strip() for m in row["messages"] if m["role"] == "user")
+        for row in datasets["sohbetler"] + datasets["insan_yedek"] if row["kaynak"] == "insan"
+    ]
+    if Counter(human_export) != Counter(human_blocks):
+        errors.append(["human source", "exported user turns do not match recorded dialogue blocks"])
     summary = {
         "records": {name: {"count": len(rows), "origin": dict(Counter(row["kaynak"] for row in rows)),
                            "tool_conversations": sum(any(m.get("tool_calls") for m in row["messages"]) for row in rows)}
                     for name, rows in datasets.items()},
         "sha256": {name: hashlib.sha256((args.source / f"{name}.jsonl").read_bytes()).hexdigest() for name in datasets},
-        "human_source_blocks": len(re.findall(r"(?m)^### SOHBET", (args.source.parent / "human_dialogues.txt").read_text())),
+        "human_source_blocks": len(human_blocks),
+        "human_blocks_matching_export": sum((Counter(human_export) & Counter(human_blocks)).values()),
         "normalized_train_test_overlap": overlap,
         "review": dict(review),
         "errors": errors,
