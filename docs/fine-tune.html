@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-tune · TUTAR Studio</title>
+<style>
+:root { color: #23251f; background: #f8f7f2; font: 16px/1.6 system-ui,sans-serif; }
+* { box-sizing: border-box; }
+body { max-width: 960px; margin: auto; padding: 24px clamp(16px, 5vw, 56px) 60px; }
+header, section { border-bottom: 1px solid #d8d9cc; padding: 0 0 22px; margin: 0 0 28px; }
+h1, h2 { font-family: Georgia,serif; line-height: 1.08; }
+h1 { font-size: clamp(36px, 7vw, 60px); margin: 24px 0 12px; }
+h2 { font-size: 29px; margin: 0 0 10px; }
+p { max-width: 72ch; margin: 9px 0; }
+a { color: #963d26; }
+video { display: block; width: 100%; background: #23251f; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+td, th { padding: 8px 4px; text-align: right; border-bottom: 1px solid #d8d9cc; }
+th:first-child { text-align: left; }
+small { color: #585b50; }
+@media (max-width: 500px) { table { font-size: .76rem; } }
+</style>
+</head>
+<body>
+<header>
+<strong>Kaan · Biontra</strong>
+<h1>Fine-tune for TUTAR Studio</h1>
+<p>A Turkish-first assistant for comparing video models on character retention and prompt adherence. The model selects tools and a read-only SQLite database supplies the benchmark numbers.</p>
+<p><a href="https://github.com/Biontra/tutar-studio">Studio repository</a> · <a href="https://github.com/Biontra/character-consistency-bench">Benchmark source</a></p>
+</header>
+<main>
+<section aria-labelledby="demo">
+<h2 id="demo">Studio demo</h2>
+<p>The Qwen adapter retrieves Wan 3.0’s character retention result, 92.1%, from the benchmark database.</p>
+<video controls playsinline preload="metadata" poster="../outputs/delivery/evidence/studio-ollama.png" aria-label="TUTAR Studio benchmark query recording">
+  <source src="../outputs/delivery/evidence/studio-demo.mp4" type="video/mp4">
+</video>
+</section>
+<section aria-labelledby="training">
+<h2 id="training">Training data and models</h2>
+<p>265 training conversations include 11 human-labelled and 254 synthetic examples. The 29 held-out conversations are human-labelled. The synthetic review ledger covers 51 records.</p>
+<p>Qwen3 4B Instruct 2507 and Llama 3.2 3B Instruct were trained with Unsloth 4-bit QLoRA on a Colab Tesla T4. Both runs used rank 16, two epochs and a 2,048-token sequence length.</p>
+</section>
+<section aria-labelledby="results">
+<h2 id="results">Base vs. fine-tuned</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Tool / 12</th><th scope="col">Exact args / 12</th><th scope="col">Format errors / 42</th></tr></thead>
+<tbody>
+<tr><th scope="row">Qwen base</th><td>9</td><td>7</td><td>13</td></tr>
+<tr><th scope="row">Qwen LoRA</th><td>6</td><td>5</td><td>1</td></tr>
+<tr><th scope="row">Llama base</th><td>0</td><td>0</td><td>4</td></tr>
+<tr><th scope="row">Llama LoRA</th><td>4</td><td>4</td><td>3</td></tr>
+</tbody>
+</table>
+<p><small>The held-out scores cover tool selection, arguments and output format. Qwen’s format improved while its tool accuracy fell. Llama’s tool accuracy improved. Qwen is the Studio default based on the separate local application checks.</small></p>
+</section>
+</main>
+</body>
+</html>

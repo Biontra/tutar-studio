@@ -73,3 +73,16 @@ the verified Qwen and Llama LoRA adapters registered in Ollama.
 
 The repository excludes raw conversations, training exports, model weights,
 and machine-local caches.
+
+## Delivery and evidence
+
+- [Data provenance, split and review](docs/data-quality.md)
+- [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
+- [Fine-tune portfolio page](docs/fine-tune.html)
+- [Current repository](https://github.com/Biontra/tutar-studio)
+
+The local delivery directory is `outputs/delivery/`. It holds the two model
+cards and adapter packages, a sanitized training release candidate, separately
+held-out files, learning curves, and the Studio recording at
+`evidence/studio-demo.mp4`. The portfolio page plays that recording from the
+same checkout. Model and dataset URLs can be added once publication is approved.
