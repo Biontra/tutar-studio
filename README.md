@@ -76,6 +76,8 @@ and machine-local caches.
 
 ## Delivery and evidence
 
+[Watch the 17-second Studio demo](docs/media/studio-demo.mp4). The recording uses the Qwen LoRA and shows a real benchmark lookup in an earlier Studio layout.
+
 - [Data provenance, split and review](docs/data-quality.md)
 - [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
 - [Fine-tune portfolio page](docs/fine-tune.html)
@@ -84,5 +86,4 @@ and machine-local caches.
 The local delivery directory is `outputs/delivery/`. It holds the two model
 cards and adapter packages, a sanitized training release candidate, separately
 held-out files, learning curves, and the Studio recording at
-`evidence/studio-demo.mp4`. The portfolio page plays that recording from the
-same checkout. Model and dataset URLs can be added once publication is approved.
+`evidence/studio-demo.mp4`. The portfolio page plays the bundled recording. Model and dataset URLs can be added once publication is approved.
