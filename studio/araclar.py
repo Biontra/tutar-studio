@@ -1,0 +1,101 @@
+"""TUTAR araçları: yalnız SQLite veritabanından okur."""
+import json
+from pathlib import Path
+import sqlite3
+
+ROOT = Path(__file__).resolve().parent
+DB_YOLU = ROOT / 'veri/tutar.db'
+SEMA = json.loads((ROOT / 'araclar.json').read_text(encoding='utf-8'))
+SONUC_NOTU = 'İnsan-hakem uyumu %80,2 ile %85 eşiğini geçmedi. Komutu yaptı ve karakteri tuttu ayrı okunur.'
+TANIMLAR = {t['function']['name']: t['function']['parameters'] for t in SEMA}
+
+
+def hata(metin, izinli):
+    return {'hata': metin, 'izinli': list(izinli)}
+
+
+def arguman_kontrol(ad, argumanlar):
+    if not isinstance(ad, str) or ad not in TANIMLAR:
+        return hata('Bilinmeyen araç adı.', TANIMLAR)
+    schema = TANIMLAR[ad]
+    if not isinstance(argumanlar, dict) or set(argumanlar) != set(schema['required']):
+        return hata('Eksik veya fazla argüman; gerekli alanları kullanın.', schema['required'])
+    for name, prop in schema['properties'].items():
+        value = argumanlar[name]
+        tip = str if prop['type'] == 'string' else int
+        if type(value) is not tip or value not in prop['enum']:
+            return hata('İzinli olmayan ' + name + ' değeri.', prop['enum'])
+    return None
+
+
+def _oku(sql, params=()):
+    try:
+        db = sqlite3.connect(Path(DB_YOLU).resolve().as_uri() + '?mode=ro', uri=True)
+        db.row_factory = sqlite3.Row
+        try:
+            return [dict(row) for row in db.execute(sql, params)]
+        finally:
+            db.close()
+    except (sqlite3.Error, OSError, ValueError):
+        return hata('Veritabanı açılamadı veya okunamadı.', [])
+
+
+def sonuc_getir(model=None, olcut=None):
+    error = arguman_kontrol('sonuc_getir', {'model':model, 'olcut':olcut})
+    if error:
+        return error
+    rows = _oku('SELECT * FROM sonuclar WHERE model = ?', (model,))
+    if isinstance(rows, dict):
+        return rows
+    if not rows:
+        return hata('Bu seçim için kayıt yok.', TANIMLAR['sonuc_getir']['properties']['model']['enum'])
+    row = rows[0]
+    kok = olcut.removesuffix('_yuzde')
+    return {'model':model, 'olcut':olcut, 'yuzde':row[olcut], 'pay':row[kok+'_pay'], 'payda':row[kok+'_payda'], 'not':SONUC_NOTU}
+
+
+def model_karsilastir(olcut=None):
+    error = arguman_kontrol('model_karsilastir', {'olcut':olcut})
+    if error:
+        return error
+    rows = _oku('SELECT * FROM sonuclar')
+    if isinstance(rows, dict):
+        return rows
+    if not rows:
+        return hata('Bu seçim için kayıt yok.', TANIMLAR['model_karsilastir']['properties']['olcut']['enum'])
+    rows = sorted(rows, key=lambda r: (-r[olcut], r['model']))
+    result = []
+    for i, row in enumerate(rows):
+        rank = 1 + sum(other[olcut] > row[olcut] for other in rows)
+        result.append({'model':row['model'], 'yuzde':row[olcut], 'sira':rank,
+                       'not':SONUC_NOTU, 'esitlik':sum(other[olcut] == row[olcut] for other in rows) > 1})
+    return result
+
+
+def kontrol_ornegi_getir(kategori=None, zorluk=None):
+    zorluk = _zorluk(zorluk)
+    error = arguman_kontrol('kontrol_ornegi_getir', {'kategori':kategori,'zorluk':zorluk})
+    if error:
+        return error
+    rows = _oku('SELECT id, soru, dogru_cevap FROM kontrol_maddeleri WHERE kategori = ? AND zorluk = ? ORDER BY rowid LIMIT 1', (kategori, zorluk))
+    if isinstance(rows, dict):
+        return rows
+    return rows[0] if rows else hata('Bu seçim için kayıt yok.', TANIMLAR['kontrol_ornegi_getir']['properties']['kategori']['enum'])
+
+
+def _zorluk(value):
+    if type(value) is str and value in ('1', '2', '3'):
+        return int(value)
+    if type(value) is float and value in (1, 2, 3):
+        return int(value)
+    return value
+
+
+def cagir(ad, argumanlar):
+    if ad == 'kontrol_ornegi_getir' and isinstance(argumanlar, dict) and 'zorluk' in argumanlar:
+        argumanlar = dict(argumanlar, zorluk=_zorluk(argumanlar['zorluk']))
+    error = arguman_kontrol(ad, argumanlar)
+    if error:
+        return error
+    return {'sonuc_getir':sonuc_getir, 'model_karsilastir':model_karsilastir,
+            'kontrol_ornegi_getir':kontrol_ornegi_getir}[ad](**argumanlar)

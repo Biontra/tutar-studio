@@ -1,0 +1,100 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "sonuc_getir",
+      "description": "Bir modelin belirli ölçütteki sonucu istendiğinde kayıtlı yüzdeyi, payı ve paydayı getirir.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "kling3_0",
+              "wan3_0",
+              "seedance_2_0_mini",
+              "grok_video_v15_lite",
+              "gemini_omni_flash_1_2"
+            ],
+            "description": "Sonucu istenen modelin kayıtlı adı."
+          },
+          "olcut": {
+            "type": "string",
+            "enum": [
+              "yapti_yuzde",
+              "tuttu_yuzde",
+              "ortak_komut_tuttu_yuzde"
+            ],
+            "description": "yapti_yuzde komutu yaptı yüzdesi, tuttu_yuzde karakteri tuttu yüzdesi, ortak_komut_tuttu_yuzde bütün modellerin ürettiği ve hepsinde hakem cevabı bulunan ortak komutlarda karakteri tuttu yüzdesidir; bu ölçütler birleştirilmez."
+          }
+        },
+        "required": [
+          "model",
+          "olcut"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "model_karsilastir",
+      "description": "Modellerin karşılaştırılması istendiğinde seçilen ölçüte göre sonuçları büyükten küçüğe sıralar.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "olcut": {
+            "type": "string",
+            "enum": [
+              "yapti_yuzde",
+              "tuttu_yuzde",
+              "ortak_komut_tuttu_yuzde"
+            ],
+            "description": "yapti_yuzde komutu yaptı yüzdesi, tuttu_yuzde karakteri tuttu yüzdesi, ortak_komut_tuttu_yuzde bütün modellerin ürettiği ve hepsinde hakem cevabı bulunan ortak komutlarda karakteri tuttu yüzdesidir; bu ölçütler birleştirilmez."
+          }
+        },
+        "required": [
+          "olcut"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "kontrol_ornegi_getir",
+      "description": "Örnek kontrol maddesi istendiğinde açık soru setinden seçilen kategori ve zorluktaki ilk kaydı getirir.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kategori": {
+            "type": "string",
+            "enum": [
+              "yüz-kimlik",
+              "el-parmak",
+              "hareket-doğruluğu",
+              "sahne-nesne-sürekliliği"
+            ],
+            "description": "Açık soru setinde aranacak kontrol maddesi kategorisi."
+          },
+          "zorluk": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "description": "Açık soru setinde kayıtlı 1, 2 veya 3 zorluk değeri."
+          }
+        },
+        "required": [
+          "kategori",
+          "zorluk"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

@@ -1,0 +1,12 @@
+.DS_Store
+._*
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.cache/
+data/
+outputs/
+*.zip
+*.gguf
+*.safetensors

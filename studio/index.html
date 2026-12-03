@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TUTAR Studio</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101411;color:#eef4ed}
+main{max-width:720px;margin:9vh auto;padding:24px} h1{font-size:clamp(2.6rem,8vw,5rem);letter-spacing:-.08em;margin:0 0 24px}
+form,article{background:#19221a;border:1px solid #354736;border-radius:16px;padding:20px} label{display:block;margin:0 0 8px}
+select,textarea,button{font:inherit;border-radius:8px;padding:10px;color:inherit;background:#121a13;border:1px solid #516651}
+textarea{box-sizing:border-box;width:100%;min-height:96px;resize:vertical} select{margin-bottom:20px}button{background:#b7ed94;color:#14220e;font-weight:650;margin-top:12px}
+button:disabled{opacity:.6} article{white-space:pre-wrap;margin-top:16px}#status{color:#b3c4b3;min-height:1.5em}
+</style>
+<main><h1>TUTAR Studio</h1>
+<form><label for="model">Model</label><select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select>
+<label for="question">Mesajın</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea>
+<button>Gönder</button></form><p id="status" role="status"></p><article hidden aria-live="polite"></article></main>
+<script>
+const model = document.querySelector('#model');
+const status = document.querySelector('#status');
+const response = document.querySelector('article');
+const button = document.querySelector('button');
+fetch('/api/models').then(r => r.json()).then(({models,default:preferred}) => {
+  for (const option of model.options) if (!models[option.value]) option.textContent += ' · Kurulum bekliyor';
+  model.value = preferred;
+}).catch(() => { status.textContent = 'Model durumu alınamadı.'; });
+document.querySelector('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  response.hidden = true;
+  button.disabled = true;
+  status.textContent = 'Yanıt hazırlanıyor…';
+  try {
+    const result = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:model.value,question:document.querySelector('#question').value})});
+    const data = await result.json();
+    if (!result.ok) throw new Error(data.error);
+    response.textContent = data.answer;
+    response.hidden = false;
+    status.textContent = data.tools.length ? 'Veri sorgusu tamamlandı.' : '';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
