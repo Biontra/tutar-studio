@@ -80,7 +80,7 @@ and machine-local caches.
 
 ## Delivery and evidence
 
-[Watch the 17-second Studio demo](docs/media/studio-demo.mp4). The recording uses the Qwen LoRA and shows a real benchmark lookup in an earlier Studio layout.
+[Watch the 17-second Studio demo](docs/media/studio-demo.mp4). The current interface compares Wan 3.0 and Grok Video v1.5 Lite on character retention for shared prompts. Studio reads the scores from SQLite and shows a difference of 2.5 percentage points.
 
 - [Data provenance, split and review](docs/data-quality.md)
 - [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
