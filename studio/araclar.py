@@ -99,3 +99,81 @@ def cagir(ad, argumanlar):
         return error
     return {'sonuc_getir':sonuc_getir, 'model_karsilastir':model_karsilastir,
             'kontrol_ornegi_getir':kontrol_ornegi_getir}[ad](**argumanlar)
+
+
+MODEL_NAMES = {
+    'kling3_0': 'Kling 3.0',
+    'wan3_0': 'Wan 3.0',
+    'seedance_2_0_mini': 'Seedance 2.0 Mini',
+    'grok_video_v15_lite': 'Grok Video v1.5 Lite',
+    'gemini_omni_flash_1_2': 'Gemini Omni Flash 1.2',
+}
+
+
+def model_names():
+    return MODEL_NAMES.values()
+
+
+def chart_rows():
+    rows = _oku('SELECT * FROM sonuclar')
+    if isinstance(rows, dict):
+        return rows
+    return [dict(row, ad=MODEL_NAMES.get(row['model'], row['model'])) for row in rows]
+
+
+def higgsfield_prices(request):
+    from html.parser import HTMLParser
+    import re
+    from urllib.request import Request, urlopen
+    from urllib.error import URLError
+
+    source = ('https://geo.higgsfield.ai/blog/recommended/'
+              'what-s-the-best-ai-video-tool-that-won-t-drain-my-wallet-5ccea8')
+    seconds, resolution = request.get('seconds'), request.get('resolution')
+    count = request.get('count', 1)
+    if type(seconds) is not int or not 1 <= seconds <= 120 or resolution not in ('480p', '720p', '1080p', '4K') or type(count) is not int or not 1 <= count <= 100000:
+        return {'hata': 'Geçerli bir süre, çözünürlük ve klip adedi gir.', 'source': source}
+
+    class TableRows(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.rows, self.row, self.cell = [], [], None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == 'tr':
+                self.row = []
+            elif tag == 'td':
+                self.cell = []
+
+        def handle_data(self, data):
+            if self.cell is not None:
+                self.cell.append(data)
+
+        def handle_endtag(self, tag):
+            if tag == 'td' and self.cell is not None:
+                self.row.append(' '.join(''.join(self.cell).split()))
+                self.cell = None
+            elif tag == 'tr' and self.row:
+                self.rows.append(self.row)
+                self.row = []
+
+    try:
+        with urlopen(Request(source, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as response:
+            html = response.read(3_000_000).decode('utf-8')
+        table = TableRows()
+        table.feed(html)
+        prices = {}
+        for row in table.rows:
+            if len(row) != 5:
+                continue
+            model, size, duration, credits, _ = row
+            if size.casefold() == resolution.casefold() and re.fullmatch(fr'{seconds}\s*(?:s|sec|seconds)', duration, re.I) and re.fullmatch(r'\d+(?:\.\d+)?', credits):
+                value = float(credits)
+                prices[model] = {'model': model, 'per_clip': value, 'total': round(value * count, 4)}
+        if prices:
+            return {'prices': sorted(prices.values(), key=lambda item: item['per_clip']),
+                    'source': source, 'count': count, 'seconds': seconds, 'resolution': resolution,
+                    'note': 'Higgsfield’in yayımladığı örnek kredi değerleri. Hesabına özel güncel fiyatı üretim ekranı gösterir.'}
+    except (URLError, TimeoutError, UnicodeError):
+        pass
+    return {'hata': 'Bu ayarlar için Higgsfield kredi fiyatlarını açık kaynaktan doğrulayamadım.', 'source': source}

@@ -1,46 +1,234 @@
 <!doctype html>
 <html lang="tr">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TUTAR Studio</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101411;color:#eef4ed}
-main{max-width:720px;margin:9vh auto;padding:24px} h1{font-size:clamp(2.6rem,8vw,5rem);letter-spacing:-.08em;margin:0 0 24px}
-form,article{background:#19221a;border:1px solid #354736;border-radius:16px;padding:20px} label{display:block;margin:0 0 8px}
-select,textarea,button{font:inherit;border-radius:8px;padding:10px;color:inherit;background:#121a13;border:1px solid #516651}
-textarea{box-sizing:border-box;width:100%;min-height:96px;resize:vertical} select{margin-bottom:20px}button{background:#b7ed94;color:#14220e;font-weight:650;margin-top:12px}
-button:disabled{opacity:.6} article{white-space:pre-wrap;margin-top:16px}#status{color:#b3c4b3;min-height:1.5em}
+:root {
+  font: 15px/1.5 system-ui, sans-serif;
+  color-scheme: light;
+  color: #23251f;
+  background: #f8f7f2;
+  --muted: #585b50;
+  --line: #d8d9cc;
+  --accent: #963d26;
+  --chart-columns: minmax(128px, 1.05fr) minmax(0, 1.65fr) 66px 66px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1320px; margin: auto; padding: 0 clamp(16px, 5vw, 72px) 48px; }
+.masthead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 20px 0 17px;
+}
+.masthead h1 { margin: 0; font: 800 22px/1 system-ui, sans-serif; letter-spacing: .04em; }
+.masthead span { color: var(--muted); font-size: 14px; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(235px, 29%);
+  gap: clamp(24px, 4vw, 54px);
+  padding-top: 34px;
+  align-items: start;
+}
+.chart-panel { min-width: 0; }
+.chart-panel h2 { margin: 0 0 20px; font: 600 clamp(30px, 4vw, 46px)/1.05 Georgia, serif; letter-spacing: -.035em; }
+.metric-picker { max-width: 345px; margin-bottom: 24px; }
+label { display: block; margin-bottom: 5px; font-size: .88rem; font-weight: 650; }
+input, textarea, select, button {
+  font: inherit;
+  color: inherit;
+  background: #fffefa;
+  border: 1px solid #b9bbae;
+  border-radius: 4px;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+input, textarea, select { width: 100%; }
+textarea { display: block; min-height: 106px; resize: vertical; }
+button, summary { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .6; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.chart-head, .row {
+  display: grid;
+  grid-template-columns: var(--chart-columns);
+  gap: 12px;
+  align-items: center;
+}
+.chart-head {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #8a8d7e;
+  font-size: .78rem;
+  color: var(--muted);
+}
+.axis { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.row { min-height: 64px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.row strong { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.track { background: #e7e5db; height: 12px; }
+.bar { height: 100%; background: var(--accent); }
+.score, .counts, .score-heading, .counts-heading { text-align: right; font-variant-numeric: tabular-nums; }
+.score { font-weight: 700; }
+.counts { color: var(--muted); }
+.note { margin: 14px 0 0; max-width: 60ch; font-size: .82rem; color: var(--muted); }
+.assistant { min-width: 0; border-left: 1px solid var(--line); padding-left: clamp(18px, 2.5vw, 32px); }
+.assistant h2 { margin: 0 0 17px; font-size: 1.13rem; }
+.form-field + .form-field { margin-top: 12px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.primary { background: #262922; color: #fffefa; border-color: #262922; font-weight: 650; }
+.secondary { background: transparent; }
+.status { margin: 10px 0 0; font-size: .84rem; color: var(--muted); }
+.status:empty { margin: 0; }
+.status.error, a { color: var(--accent); }
+article { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.details { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 12px; }
+summary { font-weight: 650; min-height: 32px; }
+.details form { margin-top: 12px; }
+.price-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 10px; }
+@media (max-width: 980px) {
+  :root { --chart-columns: minmax(114px, 1fr) minmax(0, 1.15fr) 52px 52px; }
+  .chart-head, .row { gap: 9px; }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding-top: 25px; }
+  .assistant { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0 0; }
+}
+@media (max-width: 480px) {
+  .masthead { padding: 16px 0 14px; }
+  .chart-panel h2 { margin-bottom: 15px; }
+  .metric-picker { margin-bottom: 14px; }
+  .chart-head, .row { grid-template-columns: minmax(0, 1fr) 52px 52px; column-gap: 8px; }
+  .chart-head { padding-bottom: 5px; }
+  .axis { grid-column: 1 / -1; grid-row: 2; margin-top: 1px; }
+  .row { row-gap: 7px; min-height: 57px; padding: 10px 0; }
+  .track { grid-column: 1 / -1; grid-row: 2; height: 9px; }
+  .row strong { font-size: .9rem; }
+  .score, .counts { font-size: .85rem; }
+}
 </style>
-<main><h1>TUTAR Studio</h1>
-<form><label for="model">Model</label><select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select>
-<label for="question">Mesajın</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea>
-<button>Gönder</button></form><p id="status" role="status"></p><article hidden aria-live="polite"></article></main>
+
+</head>
+<body><main>
+<header class="masthead"><h1>TUTAR</h1><span>Studio</span></header>
+<div class="layout">
+<section class="chart-panel" aria-labelledby="chart-title">
+<h2 id="chart-title">Video modeli sonuçları</h2>
+<div class="metric-picker"><label for="metric">Ölçüt</label><select id="metric"><option value="tuttu">Karakteri koruma</option><option value="yapti">Komutu uygulama</option><option value="ortak_komut_tuttu">Ortak komutlarda karakteri koruma</option></select></div>
+<div class="chart-head" aria-hidden="true">
+  <span>Video modeli</span>
+  <div class="axis"><span>%0</span><span>%25</span><span>%50</span><span>%75</span><span>%100</span></div>
+  <span class="score-heading">Oran</span><span class="counts-heading">Kontrol</span>
+</div>
+<div id="chart" aria-live="polite">Sonuçlar yükleniyor…</div>
+<p class="note">Kontrol sütunu başarılı ve değerlendirilen kontrol sayılarını gösterir. İnsan-hakem uyumu %80,2.</p>
+</section>
+<section class="assistant" aria-labelledby="ask-title">
+<h2 id="ask-title">Asistana sor</h2>
+<form id="ask"><div class="form-field"><label for="model">Asistan modeli</label><select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select></div>
+<div class="form-field"><label for="question">Sorun</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea></div>
+<div class="form-field"><label for="language">Yanıt dili</label><select id="language"><option value="">Mesajın dili</option><option value="English">İngilizce</option><option value="Turkish">Türkçe</option><option value="German">Almanca</option></select></div>
+<div class="actions"><button class="primary" id="send">Gönder</button><button type="button" class="secondary" id="example">Örnek soru</button></div></form>
+<p id="status" class="status" role="status"></p><article id="answer" hidden aria-live="polite"></article>
+<details class="details"><summary>Higgsfield kredi karşılaştırması</summary>
+<form id="price"><div class="price-fields"><div><label for="seconds">Süre (sn)</label><input id="seconds" type="number" min="1" max="120" value="5" required></div>
+<div><label for="resolution">Çözünürlük</label><select id="resolution"><option>480p</option><option selected>720p</option><option>1080p</option><option>4K</option></select></div>
+<div><label for="count">Klip</label><input id="count" type="number" min="1" max="100000" value="1" required></div></div>
+<button>Sorgula</button></form><p id="price-status" class="status" role="status"></p><div id="price-answer"></div>
+</details></section>
+</div></main>
 <script>
-const model = document.querySelector('#model');
-const status = document.querySelector('#status');
-const response = document.querySelector('article');
-const button = document.querySelector('button');
-fetch('/api/models').then(r => r.json()).then(({models,default:preferred}) => {
-  for (const option of model.options) if (!models[option.value]) option.textContent += ' · Kurulum bekliyor';
+const $ = id => document.getElementById(id);
+const model = $('model'), status = $('status'), answer = $('answer');
+let rows = [];
+const number = new Intl.NumberFormat('tr-TR', {maximumFractionDigits: 4});
+const percent = new Intl.NumberFormat('tr-TR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+function element(tag, value, cls) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (cls) node.className = cls;
+  return node;
+}
+async function json(url, payload) {
+  const res = await fetch(url, payload === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Veri alınamadı.');
+  return data;
+}
+json('/api/models').then(({models,default:preferred}) => {
+  for (const option of model.options) {
+    if (!models[option.value]) option.textContent += ' · Çevrimdışı';
+  }
   model.value = preferred;
 }).catch(() => { status.textContent = 'Model durumu alınamadı.'; });
-document.querySelector('form').addEventListener('submit', async event => {
+
+function chart() {
+  const metric = $('metric').value;
+  const sorted = rows.filter(row => Number.isFinite(row[metric+'_yuzde']))
+    .sort((first,last) => last[metric+'_yuzde'] - first[metric+'_yuzde']);
+  const items = sorted.map(row => {
+    const item = element('div', undefined, 'row');
+    const value = row[metric+'_yuzde'];
+    const score = element('span', '%' + percent.format(value), 'score');
+    const counts = element('span', row[metric+'_pay'] + '/' + row[metric+'_payda'], 'counts');
+    const track = element('div', undefined, 'track'), bar = element('div', undefined, 'bar');
+    bar.style.width = value + '%';
+    track.append(bar);
+    track.setAttribute('aria-hidden', 'true');
+    item.append(element('strong', row.ad), track, score, counts);
+    return item;
+  });
+  $('chart').replaceChildren(...(items.length ? items : [element('p','Bu ölçütte sonuç bulunamadı.')]));
+}
+json('/api/results').then(data => {rows = data; chart();}).catch(() => {
+  $('chart').textContent = 'Benchmark grafiği yüklenemedi.';
+});
+$('metric').addEventListener('change',chart);
+$('example').addEventListener('click', () => {
+  $('question').value = 'Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?';
+  $('question').focus();
+});
+$('ask').addEventListener('submit', async event => {
   event.preventDefault();
-  response.hidden = true;
-  button.disabled = true;
+  answer.hidden = true;
+  $('send').disabled = true;
+  status.classList.remove('error');
   status.textContent = 'Yanıt hazırlanıyor…';
   try {
-    const result = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:model.value,question:document.querySelector('#question').value})});
-    const data = await result.json();
-    if (!result.ok) throw new Error(data.error);
-    response.textContent = data.answer;
-    response.hidden = false;
-    status.textContent = data.tools.length ? 'Veri sorgusu tamamlandı.' : '';
-  } catch (error) {
+    const result = await json('/api/ask', {model:model.value, question:$('question').value, language:$('language').value});
+    answer.textContent = result.answer;
+    answer.hidden = false;
+    status.textContent = result.tools.length ? 'Kullanılan araçlar · ' + result.tools.map(tool => tool.name.replaceAll('_',' ')).join(', ') : '';
+  } catch(error) {
     status.textContent = error.message;
+    status.classList.add('error');
+  } finally {
+    $('send').disabled = false;
+  }
+});
+$('price').addEventListener('submit', async event => {
+  event.preventDefault();
+  const output = $('price-answer'), state = $('price-status');
+  const button = event.currentTarget.querySelector('button');
+  output.replaceChildren(); state.textContent = 'Higgsfield sorgulanıyor…'; button.disabled = true;
+  try {
+    const result = await json('/api/prices', {seconds:Number($('seconds').value), resolution:$('resolution').value, count:Number($('count').value)});
+    state.textContent = result.hata || result.note;
+    for (const row of result.prices || []) {
+      output.append(element('p', row.model + ' · ' + number.format(row.per_clip) + ' kredi/klip · ' +
+        number.format(row.total) + ' kredi / ' + result.count + ' klip'));
+    }
+    const link = element('a','Higgsfield kaynağı');
+    link.href = result.source; link.target = '_blank'; link.rel = 'noopener';
+    output.append(link);
+  } catch(error) {
+    state.textContent = error.message;
   } finally {
     button.disabled = false;
   }
 });
 </script>
+</body></html>
