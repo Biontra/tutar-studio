@@ -39,7 +39,12 @@ flowchart LR
 The server restricts tool names and arguments to the bundled schema. It reads
 SQLite in read-only mode. The public example set is available to the model
 through a dedicated lookup; the private evaluation set is not bundled.
-Basic greetings work when a model is unavailable. The demo takes text input.
+Basic greetings and canonical identity answers work when a model is unavailable.
+The results chart reads the original percentages and counts from SQLite.
+The response-language selector uses a local translation pass and checks that
+numbers, URLs and benchmark model names survive translation.
+The Higgsfield comparison retrieves published example credit values for matching
+durations and resolutions. It reports missing values and never starts a generation.
 
 ## Training and evaluation
 
@@ -53,13 +58,13 @@ unnecessary requests. This does not measure video analysis.
 |---|---:|---:|---:|---:|
 | Correct tool selection / 12 | 9 | 6 | 0 | 4 |
 | Correct tool and arguments / 12 | 7 | 5 | 0 | 4 |
-| Format errors / 42 | 13 | 1 | 4 | 5 |
+| Format errors / 42 | 13 | 1 | 4 | 3 |
 | Unnecessary tool calls | 3 | 1 | 1 | 2 |
 
 The current local default is fine-tuned Qwen. Its structured output became
 more reliable after training, while tool selection and argument accuracy
-declined on this held-out set. The Llama metrics come from its completed Colab
-run. Local Llama integration requires a verified adapter export.
+declined on this held-out set. The Llama metrics come from the archived Colab run. The local models use
+the verified Qwen and Llama LoRA adapters registered in Ollama.
 
 ## Data sources
 
