@@ -1,5 +1,7 @@
-"""TUTAR araçları: yalnız SQLite veritabanından okur."""
+"""Read benchmark results and look up public Higgsfield credit prices."""
 import json
+import re
+import unicodedata
 from pathlib import Path
 import sqlite3
 
@@ -121,9 +123,44 @@ def chart_rows():
     return [dict(row, ad=MODEL_NAMES.get(row['model'], row['model'])) for row in rows]
 
 
-def higgsfield_prices(request):
+def _name_tokens(value):
+    return tuple(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", value).casefold()))
+
+
+def _price_targets(question, catalog):
+    """Find explicit model names, preferring a longer variant over a base name."""
+    tokens = _name_tokens(question)
+    candidates = sorted(catalog, key=len, reverse=True)
+    targets = set()
+    remaining = []
+    while tokens:
+        matched = next((name for name in candidates if tokens[:len(name)] == name), None)
+        if matched:
+            targets.add(matched)
+            tokens = tokens[len(matched):]
+        else:
+            remaining.append(tokens[0])
+            tokens = tokens[1:]
+    # Unknown names must not turn a named quote into a general price list.
+    generic = set(
+        "higgsfield higgsfieldda da de sn saniye s seconds second p k klip video clip clips kaç kac"
+        " kredi credits credit fiyat fiyatı fiyatları ücret ücreti ücretleri lütfen için kaçtır"
+        " toplam başına klipte modeller model modeli hangi hangisi daha en ucuz uygun ne kadar"
+        " ve ile karşılaştır kıyasla listele göster ver hesapla bana mı mi bir tane adet olsun"
+        " fiyatlarını fiyatlarıyla seçenekleri bütçe sadece her başı cost price how much for at in"
+        " compare cheaper cheapest the is per a and which models show list resolution çözünürlük"
+        " görüntü krediye mal olur tutar nedir çözünürlükte 480p 720p 1080p 4k".split()
+    )
+    variants = {"turbo", "pro", "lite", "mini", "fast", "flash", "ultra", "plus", "max"}
+    if targets:
+        if any(token in variants for token in remaining):
+            return set()
+        return targets
+    return None if all(word.isdecimal() or word in generic for word in remaining) else set()
+
+
+def higgsfield_prices(request, *, question=None):
     from html.parser import HTMLParser
-    import re
     from urllib.request import Request, urlopen
     from urllib.error import URLError
 
@@ -162,18 +199,29 @@ def higgsfield_prices(request):
             html = response.read(3_000_000).decode('utf-8')
         table = TableRows()
         table.feed(html)
+        names = {_name_tokens(name): name for name in MODEL_NAMES.values()}
+        catalog = {_name_tokens(row[0]): row[0] for row in table.rows if len(row) == 5 and row[0]}
+        catalog.update(names)
+        targets = _price_targets(question, catalog) if question is not None else None
         prices = {}
         for row in table.rows:
             if len(row) != 5:
                 continue
             model, size, duration, credits, _ = row
+            key = _name_tokens(model)
+            if key not in names or (targets is not None and key not in targets):
+                continue
+            model = names[key]
             if size.casefold() == resolution.casefold() and re.fullmatch(fr'{seconds}\s*(?:s|sec|seconds)', duration, re.I) and re.fullmatch(r'\d+(?:\.\d+)?', credits):
                 value = float(credits)
-                prices[model] = {'model': model, 'per_clip': value, 'total': round(value * count, 4)}
+                prices[key] = {'model': model, 'per_clip': value, 'total': round(value * count, 4)}
+        if targets is not None and not prices:
+            return {'hata': 'Sorduğun model ve sürüm için TUTAR ile birebir eşleşen bir Higgsfield kredi fiyatı bulunamadı.', 'source': source}
         if prices:
             return {'prices': sorted(prices.values(), key=lambda item: item['per_clip']),
+                    'missing_models': sorted(catalog[key] for key in (targets or set()) - prices.keys()),
                     'source': source, 'count': count, 'seconds': seconds, 'resolution': resolution,
                     'note': 'Higgsfield’in yayımladığı örnek kredi değerleri. Hesabına özel güncel fiyatı üretim ekranı gösterir.'}
     except (URLError, TimeoutError, UnicodeError):
         pass
-    return {'hata': 'Bu ayarlar için Higgsfield kredi fiyatlarını açık kaynaktan doğrulayamadım.', 'source': source}
+    return {'hata': 'Bu ayarlarda TUTAR modelleriyle birebir eşleşen Higgsfield kredi fiyatı doğrulanamadı.', 'source': source}

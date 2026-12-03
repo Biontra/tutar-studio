@@ -10,3 +10,8 @@ outputs/
 *.zip
 *.gguf
 *.safetensors
+/NOTLAR.md
+/.venv/
+/work/
+.ipynb_checkpoints/
+*.sparseimage

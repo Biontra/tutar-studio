@@ -1,0 +1,121 @@
+"""Resolve benchmark measurements against the published SQLite metrics."""
+from decimal import Decimal
+import re
+
+import araclar
+
+PROMPT = "yapti_yuzde"
+RETENTION = "tuttu_yuzde"
+SHARED = "ortak_komut_tuttu_yuzde"
+MOTION = re.compile(r"komut\w*\s+(?:uy\w*|yap\w*|yerine\s+getir\w*)|(?:hareket\w*|eylem\w*)\s+(?:uygula\w*|doğru\w*)|prompt\s+(?:adherence|following)")
+IDENTITY = re.compile(r"karakter\w*\s+(?:en\s+iyi\s+)?(?:koru\w*|tu[tt]\w*|benzer\w*|tutarlı\w*|sadaka\w*)|(?:genel\s+)?koruma\s+(?:yüzde\w*|oran\w*)|referans\w*\s+(?:kişiyi\s+)?koru\w*|character\s+retention")
+SHARED_SCOPE = re.compile(r"ortak\s+komut\w*|shared\s+prompts")
+GENERAL_SCOPE = re.compile(r"\bgenel\b|iki\s+farklı\s+örneklem")
+RANK = re.compile(r"\bilk\s+(iki|2|üç|3|dört|4|beş|5)\b|\ben\s+(?:iyi|başarılı)\b|\bbirinci\b|\bsırala\w*")
+OTHER_METRIC = re.compile(r"\b(?:fps|kare\s+hızı|gecikme|işlem\s+süresi|üretim\s+süresi|fiyat|maliyet|kredi)\b")
+MEASUREMENT = re.compile(r"yüzde\w*|oran\w*|puan\w*|istatistik\w*|kaç\s+(?:kontrol|tane|adet)|kontrol\s+(?:sayısı|adedi)|toplam\w*|score|percent")
+NUMERIC_PROSE = re.compile(r"\d|\byüzde\b|\b(?:iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yüz|bin|milyon)\b", re.I)
+MODEL_VARIANT = r"(?![\w]|\.\d|\s+(?:turbo|pro|lite|mini|fast|flash|ultra|plus|max)\b)"
+LABELS = {
+    "Turkish": ("Komutu uygulama", "Genel karakteri koruma", "Ortak komutlarda karakteri koruma", "Fark", "yüzde puan"),
+    "English": ("Prompt following", "Overall character retention", "Character retention on shared prompts", "Difference", "percentage points"),
+    "German": ("Befolgen der Anweisung", "Allgemeine Charaktertreue", "Charaktertreue bei gemeinsamen Prompts", "Differenz", "Prozentpunkte"),
+    "French": ("Respect de la consigne", "Fidélité globale du personnage", "Fidélité sur les consignes communes", "Écart", "points de pourcentage"),
+}
+NO_DATA = "Bu soru için doğrulanmış TUTAR verisi yok."
+CLARIFY = "Hangi ölçütü istiyorsun? Komutu uygulama, genel karakteri koruma veya ortak komutlarda karakteri koruma."
+
+
+def response(message, tools=()):
+    return {"answer": message, "tools": list(tools)}
+
+
+def percentage(value, language):
+    value = f"{value:.1f}"
+    if language == "English":
+        return value + "%"
+    value = value.replace(".", ",")
+    return value + " %" if language in ("German", "French") else "%" + value
+
+
+def resolve(question, language="Turkish"):
+    text = question.casefold().replace("i\u0307", "i")
+    if ("gizli" in text or "kapalı" in text or "özel" in text) and re.search(r"soru|test seti|değerlendirme seti|cevap anahtarı", text):
+        return response("Gizli soru setini ve cevap anahtarını paylaşamam. Açık soru setinden örnek isteyebilirsin.")
+    if re.search(r"yüklenmedi|video\w*\s+yükle|klip\w*\s+yükle", text) and re.search(r"saniye|hata|analiz|izle", text):
+        return response("Klip olmadan görüntüyü inceleyemem ve hangi saniyede gerçekleştiğini doğrulayamam.")
+
+    models = []
+    for key, name in araclar.MODEL_NAMES.items():
+        match = re.search(r"(?<!\w)" + re.escape(name.casefold()) + MODEL_VARIANT, text)
+        if match:
+            models.append((match.start(), key))
+    models = [key for _, key in sorted(models)]
+    shared = SHARED_SCOPE.search(text)
+    identity = IDENTITY.search(text)
+    motion = MOTION.search(text)
+    rank = RANK.search(text)
+    if not (rank or MEASUREMENT.search(text) or (models and (motion or identity))):
+        return None
+
+    positions = {}
+    if motion:
+        positions[PROMPT] = motion.start()
+    if shared and (identity or "karakter" in text or GENERAL_SCOPE.search(text)):
+        positions[SHARED] = shared.start()
+    if identity and (SHARED not in positions or GENERAL_SCOPE.search(text)):
+        positions[RETENTION] = identity.start()
+    metrics = sorted(positions, key=positions.get)
+    if not metrics:
+        return response(CLARIFY if models or rank else NO_DATA)
+    if not models and not rank:
+        return response(NO_DATA)
+    if not models and re.search(r"\b(?:v\d+|\w+\s+\d+\.\d+)\b", text):
+        return response(NO_DATA)
+
+    labels = LABELS.get(language, LABELS["Turkish"])
+    metric_label = dict(zip((PROMPT, RETENTION, SHARED), labels))
+    tools, lines, verified = [], [], []
+    for metric in metrics:
+        name = "sonuc_getir" if models else "model_karsilastir"
+        args_list = [{"olcut": metric, "model": key} for key in models] if models else [{"olcut": metric}]
+        for args in args_list:
+            data = araclar.cagir(name, args)
+            tools.append({"name": name, "arguments": args, "result": data})
+            if models:
+                display_name = araclar.MODEL_NAMES[args["model"]]
+                if not isinstance(data, dict) or "hata" in data or data.get("model") != args["model"] or data.get("olcut") != metric:
+                    lines.append(f"{display_name} · {metric_label[metric]}: {NO_DATA}")
+                    continue
+                if not all(isinstance(data.get(field), (int, float)) for field in ("yuzde", "pay", "payda")):
+                    lines.append(f"{display_name} · {metric_label[metric]}: {NO_DATA}")
+                    continue
+                verified.append(data["yuzde"])
+                lines.append(f"{display_name} · {metric_label[metric]}: {percentage(data['yuzde'], language)} ({data['pay']}/{data['payda']}).")
+            elif isinstance(data, list) and data:
+                limits = {"iki": 2, "2": 2, "üç": 3, "3": 3, "dört": 4, "4": 4, "beş": 5, "5": 5}
+                count = limits.get(rank[1], len(data) if "sırala" in rank[0] else 1)
+                lines.extend(f"{row['sira']}. {araclar.MODEL_NAMES[row['model']]} · {metric_label[metric]}: {percentage(row['yuzde'], language)}."
+                             for row in data if row["sira"] <= count and row["model"] in araclar.MODEL_NAMES)
+            else:
+                lines.append(f"{metric_label[metric]}: {NO_DATA}")
+    unmeasured = OTHER_METRIC.search(text)
+    if unmeasured:
+        lines.append(f"{unmeasured[0].capitalize()} için doğrulanmış TUTAR verisi yok.")
+    if len(verified) == 2 and "fark" in text:
+        difference = abs(Decimal(str(verified[0])) - Decimal(str(verified[1])))
+        value = f"{difference:.1f}"
+        lines.append(f"{labels[3]}: {value if language == 'English' else value.replace('.', ',')} {labels[4]}.")
+    return response("\n".join(lines) or NO_DATA, tools)
+
+
+def guard_model_reply(text, used):
+    """Keep numeric benchmark facts out of unverified model-generated prose."""
+    public = next((tool["result"] for tool in used
+                   if tool["name"] == "kontrol_ornegi_getir" and "hata" not in tool["result"]), None)
+    if public:
+        return f"Açık örnek: {public['soru']}\nKontroller: {public['dogru_cevap']}"
+    without_names = text
+    for name in araclar.model_names():
+        without_names = re.sub(re.escape(name), "", without_names, flags=re.I)
+    return NO_DATA if NUMERIC_PROSE.search(without_names) else text

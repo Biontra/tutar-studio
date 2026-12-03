@@ -19,7 +19,7 @@ Run the audit from the project root:
 
 ```sh
 python3 -B scripts/validate_delivery.py
-python3 -B scripts/prepare_dataset.py --output /path/to/new/train.jsonl
+python3 -B scripts/prepare-dataset.py --output /path/to/new/train.jsonl
 ```
 
 The source audit identified two author references in the original train file and five in the private holdout. The training-only release candidate generalizes the two train references and passed regex checks for email, telephone/ID patterns, credentials, private links and known author identifiers. The raw human source, combined file, review ledger, held-out prompts and per-turn predictions are excluded from the release candidate. Pattern scanning cannot establish the absence of every possible identifier or the rights status of all material.

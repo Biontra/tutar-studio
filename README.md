@@ -14,37 +14,41 @@ Requirements: Python 3.10+ and Ollama running on the same machine.
    `FROM qwen3:4b-instruct` and `ADAPTER /absolute/path/to/adapter.f16.gguf`.
    Register it with `ollama create tutar-qwen -f Modelfile`.
 3. Start the web app with `TUTAR_PORT=8732 python3 studio/studio.py` and open
-   [TUTAR Studio](http://127.0.0.1:8732/). On macOS, `studio/Baslat.command`
+   [TUTAR Studio](http://127.0.0.1:8732/). On macOS, `studio/start-studio.command`
    starts the app on the same port.
 4. Ask: **Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?** The
    verified demo fetches **92.1%** from the bundled SQLite data.
 
-To try the interface with the base model before importing an adapter, set
-`TUTAR_QWEN_MODEL=qwen3:4b-instruct` when starting the app. The base model and
-the fine-tuned model are separate configurations.
+To run the published merged GGUF, place it and the included Modelfile in the
+same directory. Register it there with
+`ollama create tutar-qwen-q4km -f Modelfile`. From the Studio checkout, run
+`TUTAR_QWEN_MODEL=tutar-qwen-q4km TUTAR_PORT=8732 python3 studio/studio.py`.
+You can also set `TUTAR_QWEN_MODEL=qwen3:4b-instruct` to try the base model.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     U[Browser] --> A[Local HTTP server]
-    A --> M[Ollama model]
-    M --> C[Validated tool request]
-    C --> D[(SQLite benchmark data)]
-    D --> A
-    A --> M
-    M --> U
+    A --> C[Verified measurement lookup]
+    C <--> D[(SQLite benchmark data)]
+    C --> A
+    A <--> M[Ollama for conversational requests]
+    A --> U
 ```
 
 The server restricts tool names and arguments to the bundled schema. It reads
 SQLite in read-only mode. The public example set is available to the model
 through a dedicated lookup; the private evaluation set is not bundled.
 Basic greetings and canonical identity answers work when a model is unavailable.
-The results chart reads the original percentages and counts from SQLite.
+The results chart and benchmark answers use the recorded SQLite values.
+Studio resolves supported measurements before responding, formats the values
+directly, and asks for clarification if the metric is ambiguous.
 The response-language selector uses a local translation pass and checks that
 numbers, URLs and benchmark model names survive translation.
 The Higgsfield comparison retrieves published example credit values for matching
-durations and resolutions. It reports missing values and never starts a generation.
+durations, resolutions, and exact TUTAR model versions. It reports missing
+values and never starts a generation.
 
 ## Training and evaluation
 
@@ -86,4 +90,19 @@ and machine-local caches.
 The local delivery directory is `outputs/delivery/`. It holds the two model
 cards and adapter packages, a sanitized training release candidate, separately
 held-out files, learning curves, and the Studio recording at
-`evidence/studio-demo.mp4`. The portfolio page plays the bundled recording. Model and dataset URLs can be added once publication is approved.
+`evidence/studio-demo.mp4`. The portfolio page plays the bundled recording. The standalone Qwen GGUF was
+also verified in Ollama 0.32.15 on December 4. Studio returned HTTP 200 and
+retrieved Wan 3.0’s character retention score of 92.1% (281/305).
+
+## Published artifacts
+
+- [Qwen LoRA adapter](https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507)
+- [Llama LoRA adapter](https://huggingface.co/Biontra/Llama-3.2-3B-TUTAR)
+- [Qwen Q4_K_M GGUF](https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507-GGUF)
+- [Sanitized training data, manual access approval](https://huggingface.co/datasets/Biontra/tutar-studio-conversations)
+
+## Development
+
+Run the local regression tests with `python3 -B -m unittest discover -s tests`.
+See the [contributor notes](docs/contributor-notes.md) for filename exceptions,
+Git exclusions, and the proposed licensing scope.

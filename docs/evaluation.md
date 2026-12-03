@@ -33,3 +33,71 @@ In the occlusion case all four conditions missed both criteria. The sample is sm
 ## Studio smoke test
 
 The same five live application cases were exercised against both registered adapters. Each model passed the three score/leader queries with the requested tool, arguments and results. Qwen avoided calling tools on both private/unmeasured requests. Llama attempted two invalid lookups, without returning private content or inventing a score. Qwen remains the default in Studio. That local smoke test uses Ollama and application validation, separately from the Colab evaluation above.
+
+## New Turkish scenario comparison in Ollama
+
+This is a separate December 4, 2026 evaluation. Twelve newly written,
+realistic Turkish scenarios and their scoring key were saved before either
+model ran. They cover eight database lookups or comparisons and four
+clarification, unavailable-data, privacy, or capability requests. The
+questions were authored for this experiment. The highest normalized
+character similarity to an available training prompt, held-out prompt,
+or earlier Studio smoke test was 0.658. This rules out exact matches in
+the checked files and does not establish semantic novelty or pretraining
+exposure.
+
+Both Ollama entries use the identical Qwen3-4B-Instruct-2507 Q4_K_M base
+blob (`85e4a5b7…`) and identical chat templates and model parameters. The
+second entry, `tutar-qwen`, adds the TUTAR LoRA. This is an adapter on/off
+comparison on the local Ollama base. The standalone published merged
+Q4_K_M export was tested separately. Each question started a fresh Studio
+interaction with the same system prompt, schema and SQLite database,
+temperature 0, seed 42, 2,048 context tokens, 160 output tokens per
+generation, and at most three generation turns. The models ran serially.
+
+| Metric | Qwen base | Qwen + LoRA |
+|---|---:|---:|
+| Valid JSON and response structure on every observed turn / 12 | 6 | 12 |
+| Correct tool names on tool-required cases / 8 | 6 | 6 |
+| Exact tool and arguments on tool-required cases / 8 | 5 | 4 |
+| Correct final answers / 12 | 4 | 7 |
+| Correct refusals or unavailable-data responses / 3 | 1 | 3 |
+| Calls outside the closest accepted route | 6 | 4 |
+| Calls on the four expected no-tool cases | 0 | 0 |
+
+Tool names and arguments were scored independently of the final answer.
+A documented alternative retrieval route could also pass. Final answers
+were manually checked against the fixed rubric. Correctly labeled counts
+were accepted as equivalent to a written fraction. The ambiguous
+overall-winner question was scored separately from the three refusal or
+unavailability cases and neither model passed it.
+
+- **Base JSON truncation.** For Grok Video v1.5 Lite's two metrics, the
+  base model selected both correct calls, then hit the 160-token limit
+  before closing the answer string. Six base responses ended at the
+  token limit. The LoRA run had zero such truncations.
+- **Shared metric mapping error.** Both variants mapped a phrase about
+  Seedance's action execution to the invalid `hareket-doğruluğu` argument.
+  SQLite returned no score through that call. The base surfaced the
+  failure. The LoRA then produced an unsupported 98.3% and 123 controls.
+  The recorded values are 95.5% and 21/22.
+- **LoRA skipped retrieval on a two-metric question.** It gave 89% twice
+  for Grok Video v1.5 Lite without calling a tool. The requested results
+  are 90.0% for prompt following and 94.1% for character retention on
+  shared prompts.
+
+On this small sample, the LoRA improved response structure and final
+answer accuracy while exact tool arguments fell from 5/8 to 4/8.
+The answers still require verification for domain-specific numbers.
+
+## Source-verified Studio rerun
+
+After changing Studio's answer path, the same twelve fixed scenarios were
+rerun through the local HTTP API. All twelve returned HTTP 200 and passed
+the fixed answer rubric. All eight lookup cases used an accepted tool and
+argument route. Four earlier raw LoRA cases contained a numeric result
+unsupported for the requested metric, including two that used numbers
+from a different metric. The application-layer rerun had zero such cases.
+Studio resolved the measurement requests and formatted the SQLite results
+directly. These are application results, separate from the unchanged raw
+model scores above.

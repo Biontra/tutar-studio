@@ -8,6 +8,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 import araclar
+import benchmark_answers
 
 MODELS = {
     "qwen": os.environ.get("TUTAR_QWEN_MODEL", "tutar-qwen"),
@@ -83,24 +84,19 @@ def price_answer(question):
         return {"answer": "Higgsfield karşılaştırması için klip süresini ve çözünürlüğü yaz. Klip adedini de belirtebilirsin.", "tools": []}
     size = resolution[1].lower().replace("4k", "4K")
     args = {"seconds": int(duration[1]), "resolution": size, "count": int(quantity[1]) if quantity else 1}
-    data = araclar.higgsfield_prices(args)
+    data = araclar.higgsfield_prices(args, question=question)
     if "hata" in data:
         message = data["hata"]
     else:
-        names = set(araclar.model_names()) | {row["model"] for row in data["prices"]}
-        requested = {name.casefold() for name in names if name.casefold() in question.casefold()}
-        rows = [row for row in data["prices"] if not requested or row["model"].casefold() in requested]
-        lines = [f"{row['model']}: {row['per_clip']:g} kredi/klip, {row['total']:g} kredi toplam" for row in rows]
-        missing = requested - {row["model"].casefold() for row in rows}
-        if missing:
-            lines.append("Bu ayarlarda doğrulanamayan modeller: " +
-                         ", ".join(sorted({name for name in names if name.casefold() in missing})))
+        lines = [f"{row['model']}: {row['per_clip']:g} kredi/klip, {row['total']:g} kredi toplam" for row in data["prices"]]
+        for name in data.get("missing_models", []):
+            lines.append(f"{name} için bu ayarlarda doğrulanmış bir fiyat bulunamadı.")
         message = f"{args['seconds']} sn · {size} · {args['count']} klip\n" + "\n".join(lines) + "\n" + data["note"]
     return {"answer": message + "\n" + data["source"],
             "tools": [{"name": "higgsfield_fiyat_sorgusu", "arguments": args, "result": data}]}
 
 
-def answer(model, question, infer=generate, model_key=None):
+def answer(model, question, infer=generate, model_key=None, language=None):
     normalized = " ".join(re.sub(r"[^\w\s]", " ", question.casefold()).split())
     if re.search(r"\b(?:seni kim (?:yaptı|geliştirdi|eğitti)|kimsin|hangi model(?:sin)?|who (?:made|built|created) you|tutar(?: ı|i|i ni| ın| benchmarkını| studio yu)? kim (?:yaptı|geliştirdi))\b", normalized):
         provider = PROVIDERS.get(model_key)
@@ -112,6 +108,9 @@ def answer(model, question, infer=generate, model_key=None):
         return {"answer": greeting, "tools": []}
     if "higgsfield" in normalized and re.search(r"fiyat|ücret|kredi|ucuz|cost|price", normalized):
         return price_answer(question)
+    verified = benchmark_answers.resolve(question, language or "Turkish")
+    if verified is not None:
+        return verified
     history = [{"role":"system","content":SYSTEM + " " + IDENTITY + " Seçili taban modeli: " + PROVIDERS.get(model_key, "belirtilmedi") + "."},{"role":"user","content":question}]
     used = []
     for _ in range(3):
@@ -120,7 +119,7 @@ def answer(model, question, infer=generate, model_key=None):
             final = result["answer"]
             for key, name in araclar.MODEL_NAMES.items():
                 final = final.replace(key, name)
-            return {"answer": final, "tools": used}
+            return {"answer": benchmark_answers.guard_model_reply(final, used), "tools": used}
         calls = result.get("tool_calls") if isinstance(result, dict) else None
         if not isinstance(calls, list) or not 1 <= len(calls) <= 4:
             raise ValueError("Model geçerli bir cevap veya araç çağrısı üretmedi.")
@@ -129,6 +128,9 @@ def answer(model, question, infer=generate, model_key=None):
             if not isinstance(call, dict) or set(call) != {"name", "arguments"}:
                 raise ValueError("Modelin araç çağrısı geçersiz.")
             name = call["name"]
+            if name in ("sonuc_getir", "model_karsilastir"):
+                # Only the resolved question can authorize a measurement lookup.
+                return benchmark_answers.response(benchmark_answers.CLARIFY)
             result = araclar.cagir(name, call["arguments"])
             history.append({"role":"tool","name":name,"content":json.dumps(result,ensure_ascii=False)})
             used.append({"name":name,"arguments":call["arguments"],"result":result})
@@ -194,9 +196,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/translate":
                 self.send_json(200, {"answer": translate(question.strip(), language.strip()), "tools": [{"name": "cevir"}]})
             elif language.strip():
-                result = answer(MODELS[model], question.strip(), model_key=model)
-                result["answer"] = translate(result["answer"], language.strip())
-                result["tools"].append({"name": "cevir"})
+                result = answer(MODELS[model], question.strip(), model_key=model, language=language.strip())
+                if not any(tool["name"] in ("sonuc_getir", "model_karsilastir") for tool in result["tools"]):
+                    result["answer"] = translate(result["answer"], language.strip())
+                    result["tools"].append({"name": "cevir"})
                 self.send_json(200, result)
             else:
                 self.send_json(200, answer(MODELS[model], question.strip(), model_key=model))

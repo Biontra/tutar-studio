@@ -32,10 +32,13 @@ small { color: #585b50; }
 <main>
 <section aria-labelledby="demo">
 <h2 id="demo">Studio demo</h2>
-<p>The Qwen adapter retrieves Wan 3.0’s character retention result, 92.1%, from the benchmark database.</p>
+<p>The recording shows the Qwen LoRA retrieving Wan 3.0’s character retention result in an earlier Studio layout.</p>
 <video controls playsinline preload="metadata" aria-label="TUTAR Studio benchmark query recording">
   <source src="media/studio-demo.mp4" type="video/mp4">
 </video>
+<p><a href="media/studio-demo.mp4">Download the demo MP4</a></p>
+<p>In a separate December 4 test, Studio used the published Qwen Q4_K_M GGUF in Ollama 0.32.15. The API returned HTTP 200 and the browser displayed <strong>92.1% (281/305 checks)</strong> for Wan 3.0. The model called the results tool with the correct model and metric.</p>
+<p><a href="https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507-GGUF">Qwen GGUF</a> · <a href="https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507">Qwen adapter</a> · <a href="https://huggingface.co/Biontra/Llama-3.2-3B-TUTAR">Llama adapter</a></p>
 </section>
 <section aria-labelledby="training">
 <h2 id="training">Training data and models</h2>
@@ -53,7 +56,7 @@ small { color: #585b50; }
 <tr><th scope="row">Llama LoRA</th><td>4</td><td>4</td><td>3</td></tr>
 </tbody>
 </table>
-<p><small>The held-out scores cover tool selection, arguments and output format. Qwen’s format improved while its tool accuracy fell. Llama’s tool accuracy improved. Qwen is the Studio default based on the separate local application checks.</small></p>
+<p><small>The held-out scores cover tool selection, arguments and output format. Qwen made fewer format errors, while correct tool selection fell from 9/12 to 6/12 and exact arguments fell from 7/12 to 5/12. Llama selected more tools correctly, while unnecessary calls rose from 1 to 2. Qwen is the Studio default based on separate application checks.</small></p>
 </section>
 </main>
 </body>

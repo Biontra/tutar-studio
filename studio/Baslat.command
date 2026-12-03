@@ -1,4 +1,3 @@
 #!/bin/zsh
-cd -- "${0:A:h}"
-export TUTAR_PORT="${TUTAR_PORT:-8732}"
-exec python3 -B studio.py
+# Preserve the original macOS launcher path for existing links.
+exec "${0:A:h}/start-studio.command" "$@"
