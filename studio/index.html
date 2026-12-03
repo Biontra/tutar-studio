@@ -13,7 +13,7 @@
   --muted: #585b50;
   --line: #d8d9cc;
   --accent: #963d26;
-  --chart-columns: minmax(128px, 1.05fr) minmax(0, 1.65fr) 66px 66px;
+  --chart-columns: minmax(185px, .96fr) minmax(0, 2fr) 76px 82px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -27,13 +27,7 @@ main { max-width: 1320px; margin: auto; padding: 0 clamp(16px, 5vw, 72px) 48px; 
 }
 .masthead h1 { margin: 0; font: 800 22px/1 system-ui, sans-serif; letter-spacing: .04em; }
 .masthead span { color: var(--muted); font-size: 14px; }
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(235px, 29%);
-  gap: clamp(24px, 4vw, 54px);
-  padding-top: 34px;
-  align-items: start;
-}
+.layout { padding-top: 28px; }
 .chart-panel { min-width: 0; }
 .chart-panel h2 { margin: 0 0 20px; font: 600 clamp(30px, 4vw, 46px)/1.05 Georgia, serif; letter-spacing: -.035em; }
 .metric-picker { max-width: 345px; margin-bottom: 24px; }
@@ -65,16 +59,46 @@ button:disabled { cursor: wait; opacity: .6; }
   color: var(--muted);
 }
 .axis { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.row { min-height: 64px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.row strong { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.row {
+  width: 100%;
+  min-height: 65px;
+  text-align: left;
+  padding: 11px 8px 11px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.chart-head { padding-right: 8px; }
+.row:hover { background: #efede4; }
+.row[aria-pressed="true"] { background: #f0e8df; box-shadow: inset 3px 0 var(--accent); }
+.row strong { padding-left: 10px; }
+.chart-head > :first-child { padding-left: 10px; }
+.row strong { font-size: 1.15rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.row[aria-pressed="true"] strong { color: var(--accent); }
+.row:not([aria-pressed="true"]) .bar { background: #8a7b69; }
 .track { background: #e7e5db; height: 12px; }
 .bar { height: 100%; background: var(--accent); }
 .score, .counts, .score-heading, .counts-heading { text-align: right; font-variant-numeric: tabular-nums; }
 .score { font-weight: 700; }
 .counts { color: var(--muted); }
 .note { margin: 14px 0 0; max-width: 60ch; font-size: .82rem; color: var(--muted); }
-.assistant { min-width: 0; border-left: 1px solid var(--line); padding-left: clamp(18px, 2.5vw, 32px); }
-.assistant h2 { margin: 0 0 17px; font-size: 1.13rem; }
+.selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 13px;
+}
+.selection p { margin: 0; font-size: 1rem; }
+.selection button { min-height: 36px; font-size: .88rem; font-weight: 650; color: var(--accent); }
+.assistant { min-width: 0; border-top: 1px solid var(--line); margin-top: 26px; padding-top: 20px; }
+.assistant h2 { margin: 0 0 13px; font: 600 25px/1.15 Georgia, serif; }
+#ask { display: grid; grid-template-columns: minmax(145px, 1fr) minmax(145px, 1fr) minmax(0, 2fr); gap: 10px 14px; }
+#ask .form-field { margin: 0; }
+#ask textarea { min-height: 78px; }
+#ask .actions { grid-column: 1 / -1; margin-top: 0; }
 .form-field + .form-field { margin-top: 12px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .primary { background: #262922; color: #fffefa; border-color: #262922; font-weight: 650; }
@@ -88,12 +112,14 @@ summary { font-weight: 650; min-height: 32px; }
 .details form { margin-top: 12px; }
 .price-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 10px; }
 @media (max-width: 980px) {
-  :root { --chart-columns: minmax(114px, 1fr) minmax(0, 1.15fr) 52px 52px; }
+  :root { --chart-columns: minmax(134px, 1fr) minmax(0, 1.45fr) 54px 64px; }
   .chart-head, .row { gap: 9px; }
 }
 @media (max-width: 760px) {
-  .layout { grid-template-columns: minmax(0, 1fr); padding-top: 25px; }
-  .assistant { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0 0; }
+  .layout { padding-top: 23px; }
+  #ask { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #ask .question-field { grid-column: 1 / -1; grid-row: 2; }
+  #ask .language-field { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 480px) {
   .masthead { padding: 16px 0 14px; }
@@ -102,9 +128,9 @@ summary { font-weight: 650; min-height: 32px; }
   .chart-head, .row { grid-template-columns: minmax(0, 1fr) 52px 52px; column-gap: 8px; }
   .chart-head { padding-bottom: 5px; }
   .axis { grid-column: 1 / -1; grid-row: 2; margin-top: 1px; }
-  .row { row-gap: 7px; min-height: 57px; padding: 10px 0; }
+  .row { row-gap: 7px; min-height: 59px; padding: 9px 8px 9px 0; }
   .track { grid-column: 1 / -1; grid-row: 2; height: 9px; }
-  .row strong { font-size: .9rem; }
+  .row strong { font-size: .99rem; }
   .score, .counts { font-size: .85rem; }
 }
 </style>
@@ -122,13 +148,14 @@ summary { font-weight: 650; min-height: 32px; }
   <span class="score-heading">Oran</span><span class="counts-heading">Kontrol</span>
 </div>
 <div id="chart" aria-live="polite">Sonuçlar yükleniyor…</div>
+<div class="selection"><p id="selected-result" role="status"></p><button type="button" id="ask-selection" hidden>Bu sonucu asistana sor</button></div>
 <p class="note">Kontrol sütunu başarılı ve değerlendirilen kontrol sayılarını gösterir. İnsan-hakem uyumu %80,2.</p>
 </section>
 <section class="assistant" aria-labelledby="ask-title">
 <h2 id="ask-title">Asistana sor</h2>
 <form id="ask"><div class="form-field"><label for="model">Asistan modeli</label><select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select></div>
-<div class="form-field"><label for="question">Sorun</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea></div>
-<div class="form-field"><label for="language">Yanıt dili</label><select id="language"><option value="">Mesajın dili</option><option value="English">İngilizce</option><option value="Turkish">Türkçe</option><option value="German">Almanca</option></select></div>
+<div class="form-field language-field"><label for="language">Yanıt dili</label><select id="language"><option value="">Mesajın dili</option><option value="English">İngilizce</option><option value="Turkish">Türkçe</option><option value="German">Almanca</option></select></div>
+<div class="form-field question-field"><label for="question">Sorun</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea></div>
 <div class="actions"><button class="primary" id="send">Gönder</button><button type="button" class="secondary" id="example">Örnek soru</button></div></form>
 <p id="status" class="status" role="status"></p><article id="answer" hidden aria-live="polite"></article>
 <details class="details"><summary>Higgsfield kredi karşılaştırması</summary>
@@ -142,6 +169,12 @@ summary { font-weight: 650; min-height: 32px; }
 const $ = id => document.getElementById(id);
 const model = $('model'), status = $('status'), answer = $('answer');
 let rows = [];
+let selectedModel = null;
+const metrics = {
+  tuttu: {question: 'genel karakteri koruma', label: 'Karakteri koruma'},
+  yapti: {question: 'komutu uygulama', label: 'Komutu uygulama'},
+  ortak_komut_tuttu: {question: 'ortak komutlarda karakteri koruma', label: 'Ortak komutlarda karakteri koruma'}
+};
 const number = new Intl.NumberFormat('tr-TR', {maximumFractionDigits: 4});
 const percent = new Intl.NumberFormat('tr-TR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function element(tag, value, cls) {
@@ -165,12 +198,26 @@ json('/api/models').then(({models,default:preferred}) => {
   model.value = preferred;
 }).catch(() => { status.textContent = 'Model durumu alınamadı.'; });
 
+function showSelection(row, metric) {
+  selectedModel = row?.model ?? null;
+  for (const item of $('chart').querySelectorAll('.row')) {
+    item.setAttribute('aria-pressed', String(item.dataset.model === selectedModel));
+  }
+  $('ask-selection').hidden = !row;
+  $('selected-result').textContent = row
+    ? `${row.ad}, ${metrics[metric].label.toLocaleLowerCase('tr-TR')} ölçütünde %${percent.format(row[metric+'_yuzde'])} aldı (${row[metric+'_pay']}/${row[metric+'_payda']} başarılı kontrol).`
+    : '';
+}
+
 function chart() {
   const metric = $('metric').value;
   const sorted = rows.filter(row => Number.isFinite(row[metric+'_yuzde']))
     .sort((first,last) => last[metric+'_yuzde'] - first[metric+'_yuzde']);
   const items = sorted.map(row => {
-    const item = element('div', undefined, 'row');
+    const item = element('button', undefined, 'row');
+    item.type = 'button';
+    item.dataset.model = row.model;
+    item.addEventListener('click', () => showSelection(row, metric));
     const value = row[metric+'_yuzde'];
     const score = element('span', '%' + percent.format(value), 'score');
     const counts = element('span', row[metric+'_pay'] + '/' + row[metric+'_payda'], 'counts');
@@ -182,11 +229,19 @@ function chart() {
     return item;
   });
   $('chart').replaceChildren(...(items.length ? items : [element('p','Bu ölçütte sonuç bulunamadı.')]));
+  showSelection(sorted.find(row => row.model === selectedModel) ?? sorted[0], metric);
 }
 json('/api/results').then(data => {rows = data; chart();}).catch(() => {
   $('chart').textContent = 'Benchmark grafiği yüklenemedi.';
 });
 $('metric').addEventListener('change',chart);
+$('ask-selection').addEventListener('click', () => {
+  const row = rows.find(row => row.model === selectedModel);
+  if (!row) return;
+  const metric = metrics[$('metric').value];
+  $('question').value = `${row.ad} için TUTAR’da ${metric.question} oranı kaç?`;
+  $('question').focus();
+});
 $('example').addEventListener('click', () => {
   $('question').value = 'Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?';
   $('question').focus();
