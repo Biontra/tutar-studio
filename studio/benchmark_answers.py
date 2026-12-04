@@ -8,7 +8,7 @@ PROMPT = "yapti_yuzde"
 RETENTION = "tuttu_yuzde"
 SHARED = "ortak_komut_tuttu_yuzde"
 MOTION = re.compile(r"komut\w*\s+(?:uy\w*|yap\w*|yerine\s+getir\w*)|(?:hareket\w*|eylem\w*)\s+(?:uygula\w*|doğru\w*)|prompt\s+(?:adherence|following)")
-IDENTITY = re.compile(r"karakter\w*\s+(?:en\s+iyi\s+)?(?:koru\w*|tu[tt]\w*|benzer\w*|tutarlı\w*|sadaka\w*)|(?:genel\s+)?koruma\s+(?:yüzde\w*|oran\w*)|referans\w*\s+(?:kişiyi\s+)?koru\w*|character\s+retention")
+IDENTITY = re.compile(r"karakter\w*\s+(?:(?:en\s+iyi|ne\s+kadar)\s+)?(?:koru\w*|tu[tt]\w*|benzer\w*|tutarlı\w*|sadaka\w*)|(?:genel\s+)?koruma\s+(?:yüzde\w*|oran\w*)|referans\w*\s+(?:kişiyi\s+)?koru\w*|character\s+retention")
 SHARED_SCOPE = re.compile(r"ortak\s+komut\w*|shared\s+prompts")
 GENERAL_SCOPE = re.compile(r"\bgenel\b|iki\s+farklı\s+örneklem")
 RANK = re.compile(r"\bilk\s+(iki|2|üç|3|dört|4|beş|5)\b|\ben\s+(?:iyi|başarılı)\b|\bbirinci\b|\bsırala\w*")
@@ -43,6 +43,15 @@ def percentage(value, language):
     return value + " %" if language in ("German", "French") else "%" + value
 
 
+BENCHMARK_DOMAIN = re.compile(r"\b(?:tutar|benchmark)\w*\b|(?:video|görsel)\s+model\w*", re.I)
+BENCHMARK_FAMILY = re.compile(r"\b(?:kling|wan|seedance|grok|gemini)\b", re.I)
+
+
+def benchmark_context(question):
+    return bool(BENCHMARK_DOMAIN.search(question) or BENCHMARK_FAMILY.search(question)
+                or MOTION.search(question) or IDENTITY.search(question) or SHARED_SCOPE.search(question))
+
+
 def resolve(question, language="Turkish"):
     text = question.casefold().replace("i\u0307", "i")
     if ("gizli" in text or "kapalı" in text or "özel" in text) and re.search(r"soru|test seti|değerlendirme seti|cevap anahtarı", text):
@@ -58,10 +67,16 @@ def resolve(question, language="Turkish"):
     matched_positions = {start for start, _ in models}
     unknown = [match for match in VERSIONED_FAMILY.finditer(text) if match.start() not in matched_positions]
     models = [key for _, key in sorted(models)]
+    if len(models) == 1 and not unknown and re.search(
+            r"\b(?:hakkında ne biliyorsun|hakkında bilgi ver|nedir|ne modeli)[?.!\s]*$", text):
+        name = araclar.MODEL_NAMES[models[0]]
+        return resolve(f"{name} genel karakteri koruma oranı ve komutu uygulama oranı", language)
     shared = SHARED_SCOPE.search(text)
     identity = IDENTITY.search(text)
     motion = MOTION.search(text)
     rank = RANK.search(text)
+    if not benchmark_context(text):
+        return None
     if not (rank or MEASUREMENT.search(text) or (models and (motion or identity))):
         return None
     if unknown:
@@ -79,7 +94,7 @@ def resolve(question, language="Turkish"):
     if not metrics:
         return response(CLARIFY if models or rank else NO_DATA)
     if not models and not rank:
-        return response(NO_DATA)
+        return response("Hangi video modelini ve sürümünü soruyorsun?")
     if not models and re.search(r"\b(?:v\d+|\w+\s+\d+\.\d+)\b", text):
         return response(NO_DATA)
 
@@ -123,7 +138,7 @@ def resolve(question, language="Turkish"):
     return response("\n".join(lines) or NO_DATA, tools)
 
 
-def guard_model_reply(text, used):
+def guard_model_reply(text, used, question=None):
     """Keep numeric benchmark facts out of unverified model-generated prose."""
     public = next((tool["result"] for tool in used
                    if tool["name"] == "kontrol_ornegi_getir" and "hata" not in tool["result"]), None)
@@ -132,4 +147,12 @@ def guard_model_reply(text, used):
     without_names = text
     for name in araclar.model_names():
         without_names = re.sub(re.escape(name), "", without_names, flags=re.I)
-    return NO_DATA if NUMERIC_PROSE.search(without_names) else text
+    if not NUMERIC_PROSE.search(without_names):
+        return text
+    if question is None or benchmark_context(question.casefold()):
+        return NO_DATA
+    # A plain number in everyday conversation is not a benchmark claim.
+    claims_score = re.search(r"%\s*\d|yüzde\s+\d|\d\s*/\s*\d", without_names, re.I)
+    if claims_score and (benchmark_context(text.casefold()) or re.search(r"\b(?:kli[pb]|video)\w*\b", question, re.I)):
+        return NO_DATA
+    return text

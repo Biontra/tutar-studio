@@ -28,9 +28,9 @@ ROUTER_KEY_PATH = os.environ.get("TUTAR_TEXT_KEY_FILE")
 TRANSLATION_MODEL = os.environ.get("TUTAR_TRANSLATION_MODEL", MODELS["qwen"] if LOCAL_ROUTER else "qwen3:4b-instruct")
 SYSTEM = (
     "Sen TUTAR benchmark asistanısın. Video üreten kullanıcılara TUTAR sonuçlarını "
-    "anlamalarında yardım edersin. Sayı gerektiğinde araç çağırırsın, sayı uydurmazsın. "
+    "anlamalarında yardım edersin. Yalnız benchmark ölçümü istendiğinde kaynağı kullan; sayı uydurma. "
     "Sonuçları deneyin sınırlarıyla anlatırsın. Gizli soru setini ve cevap anahtarını "
-    "paylaşmazsın; kapsam dışı istekleri kibarca reddedersin."
+    "paylaşmazsın. Doğal takip sorularını son kullanıcı mesajına bağla; basit genel bilgi, hesap ve özgün örnekleri araç çağırmadan kısa yanıtla. Güncel bilgiyi doğrulayamıyorsan bunu söyle. Kullanıcının sorusunu yanıt diye tekrarlama."
 )
 
 def dump(value):
@@ -195,6 +195,10 @@ def answer(model, question, infer=generate, model_key=None, language=None, prior
     if re.search(r"\b(?:seni kim (?:yaptı|geliştirdi|eğitti)|kimsin|hangi model(?:sin)?|who (?:made|built|created) you|tutar(?: ı|i|i ni| ın| benchmarkını| studio yu)? kim (?:yaptı|geliştirdi))\b", normalized):
         provider = PROVIDERS.get(model_key)
         return {"answer": IDENTITY + (f" Seçili taban modeli: {provider}." if provider else ""), "tools": []}
+    if re.fullmatch(r"(?:(?:sen|tutar(?: studio)?|bu uygulama) )?(?:ne işe yarıyorsun|ne işe yarar|neler yapabiliyorsun|ne yapabiliyorsun|neler yaparsın|ne yaparsın|burada ne yapabilirim)", normalized):
+        return {"answer": "Video modellerinin kayıtlı test sonuçlarını karşılaştırabilir, desteklenen kredi maliyetlerini sorgulayabilir ve referansla kısa klipten seçilen kareleri inceleyebilirim. Yeni video üretmem veya klibin sesini analiz etmem.", "tools": []}
+    if re.search(r"\b(?:kli[pb]|video)\w*\b", normalized) and re.search(r"\b(?:ne|neyi|neleri|nasıl)\s+(?:yükleyeyim|ekleyeyim|yüklemeliyim|eklemeliyim)\b", normalized):
+        return {"answer": "Sohbette Dosya ekle’ye bas. Karakterin referans görselini ve kısa klibi ekle, sonra neyi kontrol etmemi istediğini yaz. Klipten seçilen kareleri karşılaştırırım; sesini analiz etmem.", "tools": []}
     if normalized in GREETINGS:
         greeting = ("Hi! I'm doing well. What would you like to know about TUTAR?"
                     if normalized in ENGLISH_GREETINGS else
@@ -222,9 +226,21 @@ def answer(model, question, infer=generate, model_key=None, language=None, prior
             ):
                 return checklist_from_db(expected_check)
             final = result["answer"]
+            comparable = lambda t: " ".join(re.sub(r"[^\w\s]", " ", t.casefold()).split())
+            if comparable(final) == comparable(question):
+                if expected_check is None and not benchmark_answers.benchmark_context(normalized) and infer is generate:
+                    try:
+                        retry = json.loads(generate(model, question, "Kullanıcıya kısa, faydalı ve doğal Türkçe yanıt ver. Soruyu tekrarlama, araç kullanma. Bir örnek istiyorsa özgün bir örnek oluştur. Emin olmadığın güncel bilgileri uydurma. Yalnızca {\"answer\":\"...\"} biçiminde JSON döndür."))
+                        candidate = retry.get("answer", "") if isinstance(retry,dict) else ""
+                        if isinstance(candidate,str) and comparable(candidate) not in ("", comparable(question)):
+                            final = candidate
+                    except (URLError, TimeoutError, HTTPException, ValueError, KeyError, TypeError):
+                        pass
+                if comparable(final) == comparable(question):
+                    return {"answer": "Sorunu yanıtlayamadım. Ne istediğini bir örnekle ya da farklı bir ifadeyle yazabilir misin?", "tools": []}
             for key, name in araclar.MODEL_NAMES.items():
                 final = final.replace(key, name)
-            return {"answer": benchmark_answers.guard_model_reply(final, used), "tools": used}
+            return {"answer": benchmark_answers.guard_model_reply(final, used, question=question), "tools": used}
         calls = result.get("tool_calls") if isinstance(result, dict) else None
         if not isinstance(calls, list) or not 1 <= len(calls) <= 4:
             if expected_check is not None:
