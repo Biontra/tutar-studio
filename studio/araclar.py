@@ -67,10 +67,12 @@ def model_karsilastir(olcut=None):
         return hata('Bu seçim için kayıt yok.', TANIMLAR['model_karsilastir']['properties']['olcut']['enum'])
     rows = sorted(rows, key=lambda r: (-r[olcut], r['model']))
     result = []
+    kok = olcut.removesuffix('_yuzde')
     for i, row in enumerate(rows):
         rank = 1 + sum(other[olcut] > row[olcut] for other in rows)
         result.append({'model':row['model'], 'yuzde':row[olcut], 'sira':rank,
-                       'not':SONUC_NOTU, 'esitlik':sum(other[olcut] == row[olcut] for other in rows) > 1})
+                       'not':SONUC_NOTU, 'esitlik':sum(other[olcut] == row[olcut] for other in rows) > 1,
+                       'pay':row[kok+'_pay'], 'payda':row[kok+'_payda']})
     return result
 
 

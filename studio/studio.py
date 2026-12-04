@@ -210,6 +210,9 @@ def answer(model, question, infer=generate, model_key=None, language=None, prior
     bounded = chat_replies.everyday(question) or chat_replies.media_help(normalized)
     if bounded is not None:
         return {"answer": bounded, "tools": []}
+    comparison = benchmark_answers.clarify_comparison(question, prior, language or "Turkish")
+    if comparison is not None:
+        return comparison
     benchmark_question = benchmark_answers.with_recent_model(question, prior)
     verified = benchmark_answers.resolve(benchmark_question, language or "Turkish")
     if verified is not None:
