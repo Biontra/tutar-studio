@@ -1,15 +1,22 @@
 # TUTAR Studio
 
-TUTAR Studio is a local assistant for a video-generation benchmark. It retrieves
-recorded model results, compares prompt-following and character-retention scores,
-and retrieves example checks from the public question set.
+TUTAR Studio is a chat assistant for comparing video-generation models using recorded benchmark results.
 
-## Try TUTAR Studio
+## Live Studio
 
-- **[Open the live Studio for review](https://tree-stays-oops-modification.trycloudflare.com/)** — full Studio in the portfolio’s visual style. No sign-in or model download. This temporary preview is available while the demo host is running.
-- **[Open the live text demo](https://biontra.github.io/tutar-browser.html)** — runs Qwen in your browser. First load downloads about 2.5 GB. No voice or media uploads.
-- **[Watch the full Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4)** — recorded walkthrough of benchmark lookup, credit queries, clip checks, and voice.
-- **[Run the full Studio locally](#run-locally)** · **[See evaluation results](#training-and-evaluation)** · **[Get the synthetic training data](docs/datasets/tutar-chat-v5/README.md)**
+**[Open TUTAR Studio](https://tree-stays-oops-modification.trycloudflare.com/)**
+
+No sign-in, installation, or model download. This temporary Cloudflare preview runs while the demo host is online.
+
+**Try in the same chat:** ask “Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?” to see a verified result, or ask “Seni kim yaptı?” followed by “Hangi amaçla yaptı?” to try the conversation-context fix. The live Studio also includes charts, credit queries, sampled clip checks, and voice.
+
+| Other links | What to expect |
+|---|---|
+| [Watch the demo video (35 sec, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4) | A recording; no need for the live host. |
+| [Run the text-only browser demo](https://biontra.github.io/tutar-browser.html) | Runs Qwen on your device; first download is about 2.5 GB. No voice or media uploads. |
+| [Get the synthetic training data](docs/datasets/tutar-chat-v5/README.md) | 317 public synthetic examples from a 600-conversation local candidate. No new model has been trained on it. |
+
+[Local setup](#run-locally) · [Evaluation and scores](#training-and-evaluation)
 
 ## Run locally
 
