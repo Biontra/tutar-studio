@@ -175,6 +175,17 @@ def checklist_from_db(args, source="validated_input"):
 
 def answer(model, question, infer=generate, model_key=None, language=None, prior=()):
     normalized = " ".join(re.sub(r"[^\w\s]", " ", question.casefold()).split())
+    project_purpose = "Kaan, TUTAR Studio’yu video üretim modellerini karşılaştırmak için geliştirdi. Asistan, bir modelin karakteri ne kadar tutarlı koruduğunu ve verilen komutu ne kadar iyi uyguladığını kayıtlı test sonuçlarıyla gösteriyor."
+    purpose = re.fullmatch(r"(?:(?:peki|ya) )?(?:hangi amaçla (?:yaptı|geliştirdi|kurdu)|ne amaçla (?:yaptı|geliştirdi|kurdu)|neden (?:yaptı|geliştirdi|kurdu)|niye (?:yaptı|geliştirdi|kurdu)|bunu neden yaptı|ne için yaptı)", normalized)
+    explicit_purpose = re.fullmatch(r"(?:(?:kaan )?tutar(?: studio)?(?: yu| yı| ı| u)? (?:neden|niye|ne amaçla|hangi amaçla|ne için) (?:yaptı|geliştirdi|kurdu)|tutar(?: studio)?(?: nun| nın)? amacı ne(?:dir)?)", normalized)
+    if explicit_purpose:
+        return {"answer": project_purpose, "tools": []}
+    if purpose:
+        previous_user = next((m["content"] for m in reversed(prior) if m.get("role") == "user"), "")
+        previous_user = " ".join(re.sub(r"[^\w\s]", " ", previous_user.casefold()).split())
+        if re.fullmatch(r"(?:(?:sen )?kimsin|seni kim (?:yaptı|geliştirdi|eğitti)|tutar(?: studio)?(?: yu| yı| ı| u)? kim (?:yaptı|geliştirdi|kurdu)|bu (?:projeyi|stüdyoyu) kim (?:yaptı|geliştirdi|kurdu))", previous_user):
+            return {"answer": project_purpose, "tools": []}
+        return {"answer": "TUTAR Studio’nun neden geliştirildiğini mi soruyorsun, yoksa Qwen ya da Llama’nın amacını mı?", "tools": []}
     if re.fullmatch(r"(?:peki )?(?:sen(?:in)? )?(?:kaç parametren var|parametre sayın kaç|kaç milyar parametrelisin|kaç parametrelisin|how many parameters do you have|what is your parameter count)", normalized):
         info = {"qwen": ("Qwen3 4B", "4"), "llama": ("Llama 3.2 3B", "3")}.get(model_key)
         if info is None:
