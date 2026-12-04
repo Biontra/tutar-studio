@@ -133,12 +133,89 @@ summary { font-weight: 650; min-height: 32px; }
   .row strong { font-size: .99rem; }
   .score, .counts { font-size: .85rem; }
 }
+#workshop .workshop-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; max-width: 560px; }
+#workshop-intro { margin: 0 0 14px; color: var(--muted); }
+#workshop-output { margin-top: 16px; padding: 16px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+#workshop-output h3 { margin: 0 0 8px; font-size: 1.08rem; }
+#workshop-output p { margin: 7px 0; }
+#workshop-output ul { list-style: none; margin: 12px 0; padding: 0; }
+#workshop-output label { display: flex; align-items: start; gap: 9px; padding: 7px 0; font-weight: 400; }
+#workshop-output input[type=checkbox] { width: auto; min-height: 0; margin: 4px 0 0; accent-color: var(--accent); }
+#workshop-output input:checked + span { text-decoration: line-through; color: var(--muted); }
+@media (max-width: 420px) { #workshop .workshop-fields { grid-template-columns: 1fr; } }
+.clip-output {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:16px}
+.clip-card {border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.clip-card h3 {margin:0 0 10px;font-variant-numeric:tabular-nums}
+.clip-card img {display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:#111}
+.clip-card p {font-size:.9rem}
+.visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.chat-shell {max-width:850px;margin:0 auto 32px;min-width:0}
+.chat-banner {display:flex;align-items:end;justify-content:space-between;gap:12px;padding:4px 0 16px;border-bottom:1px solid var(--line)}
+.eyebrow {margin:0 0 6px;color:var(--accent);font-size:.71rem;letter-spacing:.14em;font-weight:750}
+.chat-banner h2 {font:600 clamp(25px,4vw,35px)/1.05 Georgia,serif;margin:0}
+.chat-banner button {font-size:.82rem;min-height:36px;white-space:nowrap}
+#conversation {display:flex;flex-direction:column;gap:14px;height:clamp(230px,52vh,580px);height:clamp(220px,51dvh,580px);overflow:auto;overscroll-behavior:contain;padding:17px 4px 19px;min-width:0}
+#chat-welcome {max-width:540px;margin:auto;padding:14px;text-align:center}
+#chat-welcome[hidden] {display:none}
+#chat-welcome h3 {font:600 clamp(25px,5vw,38px)/1.1 Georgia,serif;margin:0 0 11px}
+#chat-welcome p {color:var(--muted);margin:0}
+.chat-starters {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:15px}
+.chat-starters button {min-height:33px;padding:4px 9px;font-size:.78rem}
+.composer#ask {display:block;padding:10px;border:1px solid #b9bbae;background:#fffefa;border-radius:15px}
+.composer#ask textarea {border:none;background:transparent;min-height:64px;width:100%;padding:4px 6px 8px;resize:vertical}
+.composer#ask textarea:focus-visible {outline-offset:0}
+.composer-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.composer-bar select,.composer-bar button {min-height:34px;padding:4px 9px;font-size:.82rem}
+.composer-bar select {width:auto;max-width:100%;min-width:0;margin-right:auto;background:transparent}
+.composer-bar #send {margin-left:auto}
+#chat-files {display:flex;gap:6px;flex-wrap:wrap;padding:2px}
+#chat-files:empty {display:none}
+.attachment-chip {font-size:.78rem;overflow-wrap:anywhere;background:#efede4;border-radius:7px;padding:3px 5px;max-width:100%}
+.attachment-chip button {padding:0 5px;min-height:20px;margin-left:4px;background:transparent;border:0}
+.chat-footnote {font-size:.77rem;color:var(--muted);margin:7px 0 0}
+.chat-message {min-width:0;max-width:100%;margin:0;padding:0;border:0}
+.chat-message.user {align-self:flex-end;background:#ede7dd;padding:10px 12px;border-radius:12px;max-width:86%}
+.chat-message.assistant-reply {align-self:stretch;border-bottom:1px solid var(--line);padding-bottom:10px}
+.chat-message .speaker {display:block;color:var(--muted);font-size:.72rem;font-weight:750;letter-spacing:.04em;margin:0 0 4px}
+.chat-message p {margin:0 0 7px}
+.chat-message .clip-card {margin:0}
+.chat-message .clip-output {margin:10px 0;gap:8px;background:transparent;white-space:normal}
+.chat-message .clip-output img {max-height:150px}
+.chat-message .tool-note {font-size:.77rem;color:var(--muted);white-space:normal}
+.chat-message .report-action {min-height:32px;font-size:.81rem}
+.chat-message fieldset {border:1px solid var(--line);margin:8px 0;padding:8px}
+.chat-message fieldset label {display:flex;align-items:start;gap:8px;font-weight:400}
+.chat-message fieldset input {width:auto;min-height:0}
+.bench-drawer {border-top:1px solid var(--line);padding-top:14px}
+.bench-drawer[open] summary {margin-bottom:15px}
 </style>
 
 </head>
 <body><main>
 <header class="masthead"><h1>TUTAR</h1><span>Studio</span></header>
 <div class="layout">
+<section class="chat-shell" aria-labelledby="ask-title" id="frame-check-title">
+  <div class="chat-banner" id="clip-check-title"><div><p class="eyebrow">YEREL ÇALIŞMA ALANI</p><h2 id="ask-title">TUTAR Asistanı</h2></div><button id="new-chat" type="button" class="secondary">Yeni sohbet</button></div>
+  <div id="conversation" role="log" aria-live="polite" aria-label="Sohbet">
+    <div id="chat-welcome"><h3>Bugün neyi inceliyoruz?</h3><p>TUTAR sonuçlarını sor, bir kontrol örneği iste ya da referans ve klip yükle. Sonucu aynı sohbette görürsün.</p><div class="chat-starters"><button id="example" type="button" class="secondary">Benchmark örneği</button><button type="button" class="secondary" data-prompt="Higgsfield’da 720p, 5 saniye, 3 klip kaç kredi?">Kredi örneği</button><button type="button" class="secondary" data-prompt="El ve parmaklar kategorisi için zor zorlukta (zorluk 3), açık soru setinden bir örnek kontrol maddesi getir. Kategori: el-parmak. Yalnızca örnek kontrol maddesini istiyorum.">Kontrol örneği</button></div></div>
+  </div>
+  <form id="ask" class="composer">
+    <div id="chat-files" aria-label="Eklenen dosyalar"></div>
+    <label for="question" class="visually-hidden">Mesaj</label>
+    <textarea id="question" maxlength="2000" rows="2" placeholder="TUTAR’a bir şey sor…"></textarea>
+    <div class="composer-bar">
+      <input type="file" id="chat-attachment" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" multiple hidden>
+      <button type="button" class="secondary" id="chat-attach" aria-label="Dosya ekle">＋ Dosya ekle</button>
+      <label class="visually-hidden" for="model">Asistan modeli</label>
+      <select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select>
+      <button id="chat-mic" type="button" class="secondary">Konuş</button>
+<button class="primary" id="send">Gönder</button>
+    </div>
+  </form>
+  <p id="status" class="status" role="status"></p>
+  <p class="chat-footnote">Bu oturumda önceki mesajları kullanır. Görseller ve klip kareleri yerel modelde işlenir.</p>
+</section>
+<details class="bench-drawer"><summary>Benchmark grafiklerini aç</summary>
 <section class="chart-panel" aria-labelledby="chart-title">
 <h2 id="chart-title">Video modeli sonuçları</h2>
 <div class="metric-picker"><label for="metric">Ölçüt</label><select id="metric"><option value="tuttu">Karakteri koruma</option><option value="yapti">Komutu uygulama</option><option value="ortak_komut_tuttu">Ortak komutlarda karakteri koruma</option></select></div>
@@ -151,23 +228,11 @@ summary { font-weight: 650; min-height: 32px; }
 <div class="selection"><p id="selected-result" role="status"></p><button type="button" id="ask-selection" hidden>Bu sonucu asistana sor</button></div>
 <p class="note">Kontrol sütunu başarılı ve değerlendirilen kontrol sayılarını gösterir. İnsan-hakem uyumu %80,2.</p>
 </section>
-<section class="assistant" aria-labelledby="ask-title">
-<h2 id="ask-title">Asistana sor</h2>
-<form id="ask"><div class="form-field"><label for="model">Asistan modeli</label><select id="model"><option value="qwen">Qwen 4B</option><option value="llama">Llama 3B</option></select></div>
-<div class="form-field language-field"><label for="language">Yanıt dili</label><select id="language"><option value="">Mesajın dili</option><option value="English">İngilizce</option><option value="Turkish">Türkçe</option><option value="German">Almanca</option></select></div>
-<div class="form-field question-field"><label for="question">Sorun</label><textarea id="question" maxlength="2000" required placeholder="Wan 3.0 karakteri ne kadar iyi koruyor?"></textarea></div>
-<div class="actions"><button class="primary" id="send">Gönder</button><button type="button" class="secondary" id="example">Örnek soru</button></div></form>
-<p id="status" class="status" role="status"></p><article id="answer" hidden aria-live="polite"></article>
-<details class="details"><summary>Higgsfield kredi karşılaştırması</summary>
-<form id="price"><div class="price-fields"><div><label for="seconds">Süre (sn)</label><input id="seconds" type="number" min="1" max="120" value="5" required></div>
-<div><label for="resolution">Çözünürlük</label><select id="resolution"><option>480p</option><option selected>720p</option><option>1080p</option><option>4K</option></select></div>
-<div><label for="count">Klip</label><input id="count" type="number" min="1" max="100000" value="1" required></div></div>
-<button>Sorgula</button></form><p id="price-status" class="status" role="status"></p><div id="price-answer"></div>
-</details></section>
+</details>
 </div></main>
 <script>
 const $ = id => document.getElementById(id);
-const model = $('model'), status = $('status'), answer = $('answer');
+const model = $('model'), status = $('status');
 let rows = [];
 let selectedModel = null;
 const metrics = {
@@ -235,54 +300,383 @@ json('/api/results').then(data => {rows = data; chart();}).catch(() => {
   $('chart').textContent = 'Benchmark grafiği yüklenemedi.';
 });
 $('metric').addEventListener('change',chart);
+const transcript = $('conversation'), question = $('question'), send = $('send');
+let chatHistory = [];
+let attachments = [];
+let lastReport = null;
+let sending = false;
+let isRecording = false;
+const starter = 'Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?';
+function draft(value) { question.value = value; question.focus(); }
 $('ask-selection').addEventListener('click', () => {
-  const row = rows.find(row => row.model === selectedModel);
-  if (!row) return;
-  const metric = metrics[$('metric').value];
-  $('question').value = `${row.ad} için TUTAR’da ${metric.question} oranı kaç?`;
-  $('question').focus();
+  const selected = rows.find(row => row.model === selectedModel);
+  if (selected) draft(selected.ad + ' için TUTAR’da ' + metrics[$('metric').value].question + ' oranı kaç?');
 });
-$('example').addEventListener('click', () => {
-  $('question').value = 'Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?';
-  $('question').focus();
+$('example').addEventListener('click', () => draft(starter));
+for (const button of document.querySelectorAll('[data-prompt]')) button.addEventListener('click', () => draft(button.dataset.prompt));
+
+function addMessage(role, message) {
+  $('chat-welcome').hidden = true;
+  const article = element('article',undefined,'chat-message ' + (role === 'user' ? 'user' : 'assistant-reply'));
+  article.append(element('span',role === 'user' ? 'Sen' : 'TUTAR','speaker'));
+  if(message) article.append(element('p',message));
+  transcript.append(article);
+  scrollChat();
+  return article;
+}
+function scrollChat() { transcript.scrollTop = transcript.scrollHeight; }
+function setBusy(value) {
+  sending = value;
+  send.disabled = $('chat-attach').disabled = $('new-chat').disabled = model.disabled = value;
+  $('chat-mic').disabled = value;
+  for (const remove of $('chat-files').querySelectorAll('button')) remove.disabled = value;
+}
+let reading = null;
+function speakButton(article, message) {
+  if (!message) return;
+  const control=element('button','Dinle','secondary report-action');
+  control.type='button';
+  control.addEventListener('click',async()=>{
+    if(reading){
+      const prior=reading;prior.stop();
+      if(prior.control===control) return;
+    }
+    const controller=new AbortController();
+    let audio=null,url=null;
+    function stop(){
+      controller.abort();
+      audio?.pause();
+      if(url) URL.revokeObjectURL(url);
+      control.textContent='Dinle';
+      if(reading?.control===control) reading=null;
+    }
+    reading={control,stop};control.textContent='Durdur';
+    try{
+      const text=message.slice(0,3000).replace(/https?:\/\/\S+/g,'').trim();
+      const response=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:controller.signal});
+      if(!response.ok){
+        const data=await response.json();
+        throw new Error(data.error||'Sesli okuma başlatılamadı.');
+      }
+      const blob=await response.blob();
+      if(controller.signal.aborted) return;
+      url=URL.createObjectURL(blob);
+      audio=new Audio(url);
+      audio.addEventListener('ended',stop,{once:true});
+      audio.addEventListener('error',stop,{once:true});
+      await audio.play();
+    }catch(error){if(!controller.signal.aborted) status.textContent=error.message;stop();}
+  });
+  article.append(control);
+}
+function downloadReport(article, report) {
+  const button = element('button','Raporu indir','secondary report-action');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href=url; link.download='tutar-klip-raporu.json';
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  article.append(button);
+}
+function renderFiles() {
+  const list = $('chat-files');
+  list.replaceChildren();
+  attachments.forEach((file,index)=>{
+    const label = element('span',file.name,'attachment-chip');
+    const remove = element('button','×');
+    remove.type='button'; remove.setAttribute('aria-label',file.name+' dosyasını kaldır');
+    remove.addEventListener('click',()=>{attachments.splice(index,1);renderFiles();});
+    label.append(remove);list.append(label);
+  });
+}
+const typeOf = file => file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name) ? 'image'
+  : file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name) ? 'video' : '';
+function acceptFiles(files) {
+  if(sending) return;
+  let error='';
+  for(const file of files) {
+    const type=typeOf(file);
+    if (!type || !file.size || file.size > (type==='image'?4_000_000:40_000_000)) {
+      error='JPEG, PNG, WebP (en çok 4 MB) ya da MP4, WebM, MOV (en çok 40 MB) ekle.';
+      continue;
+    }
+    if (attachments.length>=2) {error='Bir mesajda en fazla iki medya dosyası karşılaştırılır.';break;}
+    attachments.push(file);
+  }
+  status.textContent=error; renderFiles();
+}
+$('chat-attach').addEventListener('click',()=>$('chat-attachment').click());
+$('chat-attachment').addEventListener('change',event=>{acceptFiles(event.target.files);event.target.value='';});
+question.addEventListener('paste', event=>{
+  if(!event.clipboardData?.files.length) return;
+  event.preventDefault(); acceptFiles(event.clipboardData.files);
 });
-$('ask').addEventListener('submit', async event => {
-  event.preventDefault();
-  answer.hidden = true;
-  $('send').disabled = true;
-  status.classList.remove('error');
-  status.textContent = 'Yanıt hazırlanıyor…';
-  try {
-    const result = await json('/api/ask', {model:model.value, question:$('question').value, language:$('language').value});
-    answer.textContent = result.answer;
-    answer.hidden = false;
-    status.textContent = result.tools.length ? 'Kullanılan araçlar · ' + result.tools.map(tool => tool.name.replaceAll('_',' ')).join(', ') : '';
-  } catch(error) {
-    status.textContent = error.message;
-    status.classList.add('error');
-  } finally {
-    $('send').disabled = false;
+question.addEventListener('keydown', event=>{
+  if(event.key==='Enter' && !event.shiftKey && !event.isComposing){
+    event.preventDefault(); if(!sending && !isRecording) $('ask').requestSubmit();
   }
 });
-$('price').addEventListener('submit', async event => {
-  event.preventDefault();
-  const output = $('price-answer'), state = $('price-status');
-  const button = event.currentTarget.querySelector('button');
-  output.replaceChildren(); state.textContent = 'Higgsfield sorgulanıyor…'; button.disabled = true;
-  try {
-    const result = await json('/api/prices', {seconds:Number($('seconds').value), resolution:$('resolution').value, count:Number($('count').value)});
-    state.textContent = result.hata || result.note;
-    for (const row of result.prices || []) {
-      output.append(element('p', row.model + ' · ' + number.format(row.per_clip) + ' kredi/klip · ' +
-        number.format(row.total) + ' kredi / ' + result.count + ' klip'));
+$('new-chat').addEventListener('click',()=>{
+  if(sending) return;
+  chatHistory=[]; attachments=[]; lastReport=null; question.value=''; status.textContent='';
+  reading?.stop();
+  transcript.querySelectorAll('.chat-message').forEach(a=>a.remove()); $('chat-welcome').hidden=false;renderFiles();
+  question.focus();
+});
+function textReply(result) {
+  const card=addMessage('assistant',result.answer);
+  const tools=result.tools||[];
+  const tool=tools.find(call=>call.name==='kontrol_ornegi_getir' && typeof call.result?.dogru_cevap==='string' && typeof call.result?.id==='string');
+  if(tool){
+    const list=element('fieldset');list.append(element('legend','Klip kontrol listesi · '+tool.result.id));
+    for(const check of tool.result.dogru_cevap.split(';').map(x=>x.trim()).filter(Boolean)){
+      const label=element('label'),box=element('input');box.type='checkbox';
+      label.append(box,element('span',check));list.append(label);
     }
-    const link = element('a','Higgsfield kaynağı');
-    link.href = result.source; link.target = '_blank'; link.rel = 'noopener';
-    output.append(link);
+    card.append(list);
+  }
+  if(tools.length) card.append(element('p','Kullanılan araç: '+tools.map(t=>t.name.replaceAll('_',' ')).join(', '),'tool-note'));
+  speakButton(card,result.answer);
+  return card;
+}
+function localReply(text,report=null) {
+  const card=addMessage('assistant',text);
+  if(report) downloadReport(card,report);
+  speakButton(card,text);
+}
+function retain(text, answer) {
+  chatHistory.push({role:'user',content:text.slice(0,1100)},{role:'assistant',content:answer.slice(0,1100)});
+  chatHistory=chatHistory.slice(-6);
+}
+function lastMediaReply(text) {
+  if(!lastReport || !/(rapor|kare|fark|saniye|değiş|degis|belirsiz)/iu.test(text)) return null;
+  if(/(?:higgsfield|kredi|puan|benchmark|wan |kling |runway)/iu.test(text)) return null;
+  const recent=lastReport.kareler.filter(x=>x.gozlemler);
+  const times=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
+  const lines=recent.filter(x=>Object.values(x.gozlemler).some(v=>v.durum==='degisti')).map(x=>(x.saniye===null?'Görsel çifti':times.format(x.saniye)+' sn')+': '+Object.keys(x.gozlemler).filter(k=>x.gozlemler[k].durum==='degisti').map(k=>clipLabels[k]).join(', '));
+  return /rapor/iu.test(text) ? lastReport.ozet : lines.length ? 'Son incelemede iki yönde tutarlı fark bulunan kareler:\n'+lines.join('\n') : 'Son incelemede doğrulanmış fark yok. Belirsiz sonuçlar değişiklik olmadığı anlamına gelmez.';
+}
+
+$('ask').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(sending||isRecording) return;
+  const text=question.value.trim();
+  const files=attachments.slice();
+  if(!text && !files.length) return;
+  const img=files.filter(f=>typeOf(f)==='image');
+  const video=files.filter(f=>typeOf(f)==='video');
+  const validMedia=(img.length===2 && !video.length)||(img.length===1 && video.length===1);
+  const label=text || 'Bu ekleri karşılaştır.';
+  addMessage('user',label+(files.length?'\nEkler: '+files.map(f=>f.name).join(', '):''));
+  question.value=''; status.textContent='';
+  if(files.length&&!validMedia) {
+    localReply('Karşılaştırma için bir referans görsel ve bir klip veya iki görsel gerekli. İlk görsel referans kabul edilir.');
+    return;
+  }
+  attachments=[];renderFiles();setBusy(true);
+  try {
+    if(validMedia){
+      lastReport = await reviewMedia(img,video[0],text);
+      retain(label,lastReport.ozet);
+    } else {
+      const mediaAnswer=lastMediaReply(text);
+      if (mediaAnswer) {localReply(mediaAnswer,lastReport);retain(text,mediaAnswer);}
+      else if (/(görsel|gorsel|resim|image).{0,18}(?:üret|uret|oluştur|olustur|generate)/iu.test(text)) {
+        const note='Bu yerel sürüm görsel üretmiyor. Bir referans ve bir klip ya da iki görsel eklersen onları karşılaştırabilirim.';
+        localReply(note);retain(text,note);
+      } else {
+        status.textContent='Yanıt hazırlanıyor…';
+        const result=await json('/api/ask',{model:model.value,question:text,history:chatHistory});
+        textReply(result);retain(text,result.answer);
+      }
+    }
+    status.textContent='';
   } catch(error) {
-    state.textContent = error.message;
-  } finally {
-    button.disabled = false;
+    status.textContent='';
+    localReply(error.message);
+  }
+  finally {setBusy(false);question.focus();scrollChat();}
+});
+
+async function fileBase64(file) {
+  if (!file || file.size > 4_000_000) throw new Error('Her görsel en fazla 4 MB olabilir.');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('Görsel okunamadı.'));
+    reader.readAsDataURL(file);
+  });
+}
+const clipLabels = {sac:'Saç', kiyafet:'Kıyafet', aksesuar:'Boyun aksesuarı'};
+const hairStyleInEvidence = /at kuyru|at kuyruk|topuz|örgü|saç|perçem|at.?tails/i;
+function clipObservation(field, observation) {
+  // Do not turn obviously wrong-field text into a confident visual claim.
+  if (field !== 'sac' && hairStyleInEvidence.test(observation.kanit)) {
+    return {durum:'kanit_yetersiz', kanit:'Modelin açıklaması bu alanı tarif etmiyor. Kareyi elle kontrol et.'};
+  }
+  return observation;
+}
+// A real change should survive swapping the two images, with the descriptions swapped.
+function orderedEvidence(value) {
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(/^sol\s*:\s*(.+?)\s+sağ\s*:\s*(.+)$/iu);
+  if (!match) return null;
+  const normalize = text => text.toLocaleLowerCase('tr').normalize('NFC')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const pair = match.slice(1).map(normalize);
+  return pair.every(Boolean) && pair[0] !== pair[1] ? pair : null;
+}
+function confirmClipChange(field, observation, reverse) {
+  if (observation.durum !== 'degisti') return observation;
+  const forwardEvidence = orderedEvidence(observation.kanit);
+  const reverseObservation = reverse ? clipObservation(field, reverse) : null;
+  const reverseEvidence = reverseObservation?.durum === 'degisti' ? orderedEvidence(reverseObservation.kanit) : null;
+  if (forwardEvidence && reverseEvidence && forwardEvidence[0] === reverseEvidence[1] && forwardEvidence[1] === reverseEvidence[0]) {
+    return observation;
+  }
+  return {durum:'kanit_yetersiz', kanit:'İkinci karşılaştırma farkı doğrulamadı. Kareyi elle kontrol et.'};
+}
+function videoEvent(video, name, action) {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer); video.removeEventListener(name, done); video.removeEventListener('error', failed);
+    };
+    const done = () => { cleanup(); resolve(); };
+    const failed = () => { cleanup(); reject(new Error('Video açılamadı. H.264 kodlu bir MP4 ile tekrar dene.')); };
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Zamanında kare okunamadı. Daha kısa bir MP4 ile tekrar dene.')); }, 8000);
+    video.addEventListener(name, done, {once:true});
+    video.addEventListener('error', failed, {once:true});
+    try { action(); } catch (error) { cleanup(); reject(error); }
+  });
+}
+async function frameFromVideo(video, seconds) {
+  if (Math.abs(video.currentTime - seconds) > .001 || video.readyState < 2) {
+    await videoEvent(video, 'seeked', () => { video.currentTime = seconds; });
+  }
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', .88);
+}
+async function compareClipFrame(reference, frame) {
+  const data = await json('/api/frame-check', {reference, frame, accessory:'boyun aksesuarı'});
+  if (data.mode !== 'adapter') throw new Error('Klip kontrolü için eğitilmiş görsel model açık olmalı.');
+  return data;
+}
+async function reviewMedia(images, clip, prompt) {
+  const reference=await fileBase64(images[0]);
+  const video=document.createElement('video');
+  video.preload='auto';video.muted=true;video.playsInline=true;
+  const labels={korundu:'Korundu',degisti:'Farklı',gorulmuyor:'Seçilemiyor',kanit_yetersiz:'Kanıt yetersiz'};
+  const article=addMessage('assistant',clip?'Klipten örnek kareleri inceliyorum.':'İki görseli karşılaştırıyorum.');
+  const intro=article.querySelector('p');
+  const output=element('div',undefined,'clip-output');
+  article.append(output);
+  const records=[]; let url, seconds=null, completed=0, flagged=0, uncertain=0;
+  try {
+    if (clip) {
+      url=URL.createObjectURL(clip);
+      await videoEvent(video,'loadedmetadata',()=>{video.src=url;});
+      if (!Number.isFinite(video.duration)||video.duration<.3||video.duration>30||!video.videoWidth||!video.videoHeight)
+        throw new Error('0,3 ile 30 saniye arasında geçerli bir video ekle.');
+      seconds=video.duration;
+    }
+    const count=clip ? (/\b5\s*(?:kare|frame)/iu.test(prompt)?5:3) : 1;
+    for(let i=0;i<count;i++){
+      const at=clip? seconds*((i+.5)/count):null;
+      const stamp=at===null?'İki görsel':new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2,minimumFractionDigits:1}).format(at)+' sn';
+      const card=element('div',undefined,'clip-card');card.append(element('h3',stamp));output.append(card);
+      status.textContent='Kare '+(i+1)+' / '+count+' inceleniyor…';
+      try {
+        let frame;
+        if(clip) {
+          const jpeg=await frameFromVideo(video,at);
+          frame=jpeg.split(',')[1];
+          const thumb=document.createElement('img');thumb.src=jpeg;thumb.alt=stamp+' örnek kare';card.append(thumb);
+        } else frame=await fileBase64(images[1]);
+        const data=await compareClipFrame(reference,frame);
+        const proposed=Object.fromEntries(Object.keys(clipLabels).map(k=>[k,clipObservation(k,data.result[k])]));
+        let reverse;
+        if(Object.values(proposed).some(v=>v.durum==='degisti')){
+          status.textContent='Kare '+(i+1)+' / '+count+' · Olası fark doğrulanıyor…';
+          try{reverse=(await compareClipFrame(frame,reference)).result;}catch(_){}
+        }
+        const observations={};
+        for(const k of Object.keys(clipLabels)){
+          const value=confirmClipChange(k,proposed[k],reverse?.[k]);
+          observations[k]=value;
+          const line=element('p');line.append(element('strong',clipLabels[k]+' · '+labels[value.durum]),document.createElement('br'),document.createTextNode(value.kanit));card.append(line);
+        }
+        records.push({saniye:at===null?null:Number(at.toFixed(3)),model:data.model,gozlemler:observations});
+        const states=Object.values(observations).map(v=>v.durum);
+        flagged+=Number(states.includes('degisti'));
+        uncertain+=Number(states.some(v=>v==='kanit_yetersiz'||v==='gorulmuyor'));
+        completed++;
+      } catch(error) {
+        records.push({saniye:at===null?null:Number(at.toFixed(3)),hata:error.message});
+        card.append(element('p',error.message,'status error'));
+        if(/açık olmalı|ulaşılamadı/.test(error.message)) break;
+      }
+      scrollChat();
+    }
+    const summary=clip
+      ? completed+'/'+count+' örnek kare incelendi. '+flagged+' karede iki yönde tutarlı fark, '+uncertain+' karede belirsizlik var. Ses ve seçilmeyen anlar incelenmedi.'
+      : completed?'İki görsel karşılaştırıldı. Bulgular aşağıda.':'Bu iki görsel için doğrulanabilir sonuç alınamadı.';
+    intro.textContent=summary;
+    const report={surum:2,videoSuresi:seconds,ozet:summary,kareler:records};
+    if(completed) downloadReport(article,report);
+    speakButton(article,summary);
+    return report;
+  }catch(error){
+    intro.textContent=error.message;
+    return {surum:2,videoSuresi:seconds,ozet:error.message,kareler:[]};
+  }finally{
+    video.pause();video.removeAttribute('src');
+    if(url) URL.revokeObjectURL(url);
+    scrollChat();
+  }
+}
+
+let recorder=null;
+let recordingTimer;
+$('chat-mic').addEventListener('click',async()=>{
+  const button=$('chat-mic');
+  if(recorder?.state==='recording'){recorder.stop();return;}
+  if(sending||isRecording) return;
+  let stream;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) throw new Error('Mikrofon için bu yerel sayfayı Chrome’da aç.');
+    isRecording=true;send.disabled=true;
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const types=['audio/webm;codecs=opus','audio/mp4','audio/webm'];
+    const mimeType=types.find(t=>MediaRecorder.isTypeSupported(t));
+    if(!mimeType) throw new Error('Tarayıcı desteklenen ses biçiminde kayıt yapamıyor.');
+    recorder=new MediaRecorder(stream,{mimeType});
+    const chunks=[];
+    recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
+    recorder.onstop=async()=>{
+      clearTimeout(recordingTimer);stream.getTracks().forEach(t=>t.stop());
+      button.textContent='Konuş';button.disabled=true;status.textContent='Ses Mac’te yazıya çevriliyor…';
+      try{
+        const blob=new Blob(chunks,{type:recorder.mimeType || mimeType});
+        const response=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':blob.type},body:blob});
+        const result=await response.json();
+        if(!response.ok) throw new Error(result.error || 'Ses yazıya çevrilemedi.');
+        question.value=(question.value+' '+result.text).trim().slice(0,2000);
+        status.textContent='Metni kontrol edip Gönder’e bas.';
+      } catch(error){status.textContent=error.message;}
+      finally{isRecording=false;send.disabled=false;button.disabled=false;question.focus();}
+    };
+    recorder.start();button.textContent='Kaydı bitir';status.textContent='Dinliyorum… En fazla 20 saniye.';
+    recordingTimer=setTimeout(()=>{if(recorder.state==='recording') recorder.stop();},20000);
+  }catch(error){
+    stream?.getTracks().forEach(t=>t.stop());isRecording=false;send.disabled=false;button.textContent='Konuş';
+    status.textContent=error.name==='NotAllowedError'?'Mikrofon izni verilmedi. Chrome’da izin verip tekrar dene.':error.message;
   }
 });
 </script>

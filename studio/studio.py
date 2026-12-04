@@ -1,7 +1,10 @@
 """Serve the local TUTAR interface and execute validated benchmark calls."""
 import json
+import base64
+import binascii
 import os
 import re
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import URLError
@@ -9,6 +12,8 @@ from urllib.request import Request, urlopen
 
 import araclar
 import benchmark_answers
+import frame_compare
+import local_voice
 
 MODELS = {
     "qwen": os.environ.get("TUTAR_QWEN_MODEL", "tutar-qwen"),
@@ -17,7 +22,10 @@ MODELS = {
 PROVIDERS = {"qwen": "Alibaba'nın Qwen ekibi (Qwen3 4B)", "llama": "Meta (Llama 3.2 3B)"}
 IDENTITY = "TUTAR Studio'yu ve TUTAR benchmarkını Kaan (Biontra) geliştirdi. Benchmark: https://huggingface.co/datasets/Biontra/character-consistency-bench."
 DEFAULT = os.environ.get("TUTAR_DEFAULT_MODEL", "qwen")
-TRANSLATION_MODEL = os.environ.get("TUTAR_TRANSLATION_MODEL", "qwen3:4b-instruct")
+LOCAL_ROUTER = os.environ.get("TUTAR_TEXT_RUNTIME") == "llama-router"
+MODEL_API = "http://127.0.0.1:8738" if LOCAL_ROUTER else "http://127.0.0.1:11434"
+ROUTER_KEY_PATH = os.environ.get("TUTAR_TEXT_KEY_FILE")
+TRANSLATION_MODEL = os.environ.get("TUTAR_TRANSLATION_MODEL", MODELS["qwen"] if LOCAL_ROUTER else "qwen3:4b-instruct")
 SYSTEM = (
     "Sen TUTAR benchmark asistanısın. Video üreten kullanıcılara TUTAR sonuçlarını "
     "anlamalarında yardım edersin. Sayı gerektiğinde araç çağırırsın, sayı uydurmazsın. "
@@ -33,18 +41,44 @@ INSTRUCTION = (
     'to request tools or {"answer":"..."} to reply. Tools: ' + dump(araclar.SEMA)
 )
 
+def model_request(path, body=None):
+    headers = {"Content-Type": "application/json"}
+    if LOCAL_ROUTER:
+        if not ROUTER_KEY_PATH:
+            raise URLError("Yerel metin servisinin erişim dosyası yok.")
+        try:
+            key = Path(ROUTER_KEY_PATH).read_text(encoding="utf-8").strip()
+        except OSError as error:
+            raise URLError("Yerel metin servisi okunamadı.") from error
+        if not key:
+            raise URLError("Yerel metin servisinin erişim dosyası boş.")
+        headers["Authorization"] = "Bearer " + key
+    return Request(MODEL_API + path, data=dump(body).encode() if body is not None else None, headers=headers)
+
+
 def generate(model, history, instruction=None):
     messages = ([{"role": "system", "content": instruction}, {"role": "user", "content": history}]
                 if instruction else
                 [{"role": "user", "content": INSTRUCTION + "\nTranscript: " + dump(history)}])
-    request = Request(
-        "http://127.0.0.1:11434/api/chat",
-        data=dump({"model": model, "messages": messages, "stream": False, "format": "json",
-                   **({"think": False} if instruction else {}), "options": {"temperature": 0, "num_predict": 1024 if instruction else 160}}).encode(),
-        headers={"Content-Type":"application/json"},
-    )
+    if LOCAL_ROUTER:
+        path = "/v1/chat/completions"
+        body = {"model": model, "messages": messages, "stream": False, "temperature": 0,
+                "response_format": {"type":"json_object"}, "max_tokens": 1024 if instruction else 160}
+    else:
+        path = "/api/chat"
+        body = {"model": model, "messages": messages, "stream": False, "format": "json",
+                **({"think": False} if instruction else {}),
+                "options": {"temperature": 0, "num_predict": 1024 if instruction else 160}}
+    request = model_request(path, body)
     with urlopen(request, timeout=120) as response:
-        return json.loads(response.read())["message"]["content"]
+        result = json.loads(response.read())
+    if LOCAL_ROUTER:
+        choices = result.get("choices")
+        if not choices:
+            raise ValueError("Model boş yanıt döndürdü.")
+        return choices[0]["message"]["content"]
+    return result["message"]["content"]
+
 
 GREETINGS = {"selam", "merhaba", "selamlar", "naber", "ne haber", "nasılsın", "nasilsin",
              "selam nasılsın", "merhaba nasılsın", "hey", "hello", "hi", "how are you"}
@@ -96,7 +130,50 @@ def price_answer(question):
             "tools": [{"name": "higgsfield_fiyat_sorgusu", "arguments": args, "result": data}]}
 
 
-def answer(model, question, infer=generate, model_key=None, language=None):
+def validated_chat_history(value):
+    if not isinstance(value, list) or len(value) > 6:
+        raise ValueError("Geçersiz sohbet geçmişi.")
+    output=[]
+    for index, message in enumerate(value):
+        role="user" if index % 2 == 0 else "assistant"
+        if not isinstance(message, dict) or message.get("role") != role:
+            raise ValueError("Geçersiz sohbet sırası.")
+        content=message.get("content")
+        if not isinstance(content, str) or len(content) > 1100:
+            raise ValueError("Sohbet geçmişi geçersiz veya çok uzun.")
+        output.append({"role":role,"content":content.strip()})
+    if len(output) % 2:
+        raise ValueError("Sohbet geçmişi tam bir turla bitmeli.")
+    return output
+
+
+CHECKLIST_CATEGORIES = {
+    "yüz-kimlik": r"\byüz\w*|\bkimlik\w*",
+    "el-parmak": r"\bel\w*\s+(?:ve\s+)?parmak\w*|\bparmak\w*",
+    "hareket-doğruluğu": r"\bhareket\w*|\beylem\w*",
+    "sahne-nesne-sürekliliği": r"\bsahne\w*|\bnesne\w*|\bsüreklili\w*",
+}
+CHECKLIST_LEVELS = {1: r"\bkolay\b|\bseviye\s*1\b", 2: r"\borta\b|\bseviye\s*2\b", 3: r"\bzor\b|\bseviye\s*3\b"}
+
+
+def checklist_request(text):
+    if not re.search(r"\b(?:örnek|checklist|kontrol\s+listesi|kontrol\s+maddesi)\w*\b", text):
+        return None
+    categories = [key for key, pattern in CHECKLIST_CATEGORIES.items() if re.search(pattern, text)]
+    levels = [key for key, pattern in CHECKLIST_LEVELS.items() if re.search(pattern, text)]
+    return {"kategori": categories[0], "zorluk": levels[0]} if len(categories) == len(levels) == 1 else None
+
+
+def checklist_from_db(args, source="validated_input"):
+    name = "kontrol_ornegi_getir"
+    data = araclar.cagir(name, args)
+    tool = {"name": name, "arguments": args, "result": data, "source": source}
+    if not isinstance(data, dict) or "hata" in data:
+        return benchmark_answers.response("Bu kategori ve seviyede doğrulanmış açık örnek yok.", [tool])
+    return benchmark_answers.response(benchmark_answers.guard_model_reply("", [tool]), [tool])
+
+
+def answer(model, question, infer=generate, model_key=None, language=None, prior=()):
     normalized = " ".join(re.sub(r"[^\w\s]", " ", question.casefold()).split())
     if re.search(r"\b(?:seni kim (?:yaptı|geliştirdi|eğitti)|kimsin|hangi model(?:sin)?|who (?:made|built|created) you|tutar(?: ı|i|i ni| ın| benchmarkını| studio yu)? kim (?:yaptı|geliştirdi))\b", normalized):
         provider = PROVIDERS.get(model_key)
@@ -111,29 +188,49 @@ def answer(model, question, infer=generate, model_key=None, language=None):
     verified = benchmark_answers.resolve(question, language or "Turkish")
     if verified is not None:
         return verified
-    history = [{"role":"system","content":SYSTEM + " " + IDENTITY + " Seçili taban modeli: " + PROVIDERS.get(model_key, "belirtilmedi") + "."},{"role":"user","content":question}]
+    history = [{"role":"system","content":SYSTEM + " " + IDENTITY + " Seçili taban modeli: " + PROVIDERS.get(model_key, "belirtilmedi") + "."},*prior,{"role":"user","content":question}]
     used = []
+    expected_check = checklist_request(normalized)
     for _ in range(3):
-        result = json.loads(infer(model, history))
+        try:
+            result = json.loads(infer(model, history))
+        except (URLError, TimeoutError, HTTPException, ValueError, KeyError, TypeError):
+            if expected_check is not None:
+                return checklist_from_db(expected_check)
+            raise
         if isinstance(result, dict) and set(result) == {"answer"} and isinstance(result["answer"], str) and result["answer"].strip():
+            if expected_check is not None and not any(
+                t["name"] == "kontrol_ornegi_getir" and t["arguments"] == expected_check
+                for t in used
+            ):
+                return checklist_from_db(expected_check)
             final = result["answer"]
             for key, name in araclar.MODEL_NAMES.items():
                 final = final.replace(key, name)
             return {"answer": benchmark_answers.guard_model_reply(final, used), "tools": used}
         calls = result.get("tool_calls") if isinstance(result, dict) else None
         if not isinstance(calls, list) or not 1 <= len(calls) <= 4:
+            if expected_check is not None:
+                return checklist_from_db(expected_check)
             raise ValueError("Model geçerli bir cevap veya araç çağrısı üretmedi.")
         history.append({"role":"assistant", "content":result})
         for call in calls:
             if not isinstance(call, dict) or set(call) != {"name", "arguments"}:
+                if expected_check is not None:
+                    return checklist_from_db(expected_check)
                 raise ValueError("Modelin araç çağrısı geçersiz.")
             name = call["name"]
+            if expected_check is not None:
+                direct = len(calls) == 1 and name == "kontrol_ornegi_getir" and call["arguments"] == expected_check
+                return checklist_from_db(expected_check, "model" if direct else "validated_input")
             if name in ("sonuc_getir", "model_karsilastir"):
                 # Only the resolved question can authorize a measurement lookup.
                 return benchmark_answers.response(benchmark_answers.CLARIFY)
             result = araclar.cagir(name, call["arguments"])
             history.append({"role":"tool","name":name,"content":json.dumps(result,ensure_ascii=False)})
             used.append({"name":name,"arguments":call["arguments"],"result":result})
+    if expected_check is not None:
+        return checklist_from_db(expected_check)
     raise ValueError("Model, araç sonuçlarından sonra yanıt üretmedi.")
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,21 +252,80 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(503 if isinstance(rows, dict) else 200, rows)
         elif self.path == "/api/models":
             try:
-                with urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as response:
-                    available = {item["name"].removesuffix(":latest") for item in json.loads(response.read())["models"]}
-            except (URLError, TimeoutError):
+                with urlopen(model_request("/v1/models" if LOCAL_ROUTER else "/api/tags"), timeout=3) as response:
+                    result = json.loads(response.read())
+                available = ({item["id"] for item in result["data"] if item.get("status", {}).get("value") != "failed"}
+                             if LOCAL_ROUTER else {item["name"].removesuffix(":latest") for item in result["models"]})
+            except (URLError, TimeoutError, HTTPException, ValueError, KeyError):
                 available = set()
             self.send_json(200, {"default":DEFAULT,"models":{key:model.removesuffix(":latest") in available for key,model in MODELS.items()}})
         else:
             self.send_json(404, {"error":"Sayfa bulunamadı."})
 
+    def do_frame_check(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 12_000_000:
+                raise ValueError
+            body = json.loads(self.rfile.read(size))
+            detail = body.get("accessory", "")
+            if not isinstance(detail, str) or len(detail) > 100:
+                raise ValueError
+            images = [base64.b64decode(body[key], validate=True) for key in ("reference", "frame")]
+            if not all(0 < len(image) <= 4_000_000 for image in images):
+                raise ValueError
+        except (ValueError, TypeError, KeyError, AttributeError, binascii.Error):
+            self.send_json(400, {"error": "İki geçerli JPEG, PNG veya WebP görseli seç. Her dosya en fazla 4 MB olabilir."})
+            return
+        try:
+            for image in images:
+                frame_compare.read_image(image)
+        except ImportError:
+            self.send_json(503, {"error": "Görsel kontrol için Python Pillow kurulu olmalı."})
+            return
+        except (OSError, ValueError):
+            self.send_json(400, {"error": "Görseli açamadım. Geçerli JPEG, PNG veya WebP seç."})
+            return
+        try:
+            self.send_json(200, frame_compare.compare_with_model(*images, accessory=detail))
+        except frame_compare.UnsupportedAdapterAccessory as error:
+            self.send_json(400, {"error": str(error)})
+        except (URLError, TimeoutError, HTTPException):
+            self.send_json(503, {"error": "Yerel görsel modele şu anda ulaşılamadı."})
+        except (ValueError, KeyError, TypeError):
+            self.send_json(502, {"error": "Model iki görsel için güvenilir bir okuma döndürmedi."})
+
+    def do_voice(self):
+        try:
+            size=int(self.headers.get("Content-Length","0"))
+            if self.path == "/api/transcribe":
+                if not 0 < size <= local_voice.LIMIT:
+                    raise ValueError("Kısa bir ses kaydı gönder.")
+                result=local_voice.transcribe(self.rfile.read(size),self.headers.get("Content-Type",""))
+                self.send_json(200, {"text":result})
+            else:
+                if not 0 < size <= 12_500:
+                    raise ValueError("Sesli okuma isteği çok uzun.")
+                value=json.loads(self.rfile.read(size))
+                if not isinstance(value,dict):
+                    raise ValueError("Okunacak bir metin gönder.")
+                self.send(200,local_voice.speak(value.get("text")),"audio/wav")
+        except (ValueError, UnicodeError) as error:
+            self.send_json(400,{"error":str(error)})
+        except (local_voice.VoiceUnavailable, OSError):
+            self.send_json(503,{"error":"Yerel ses işlemi tamamlanamadı. Mac’te tekrar dene."})
+
     def do_POST(self):
+        if self.path in ("/api/transcribe", "/api/speak"):
+            return self.do_voice()
+        if self.path == "/api/frame-check":
+            return self.do_frame_check()
         if self.path not in ("/api/ask", "/api/translate", "/api/prices"):
             self.send_json(404, {"error":"Sayfa bulunamadı."})
             return
         try:
             size = int(self.headers.get("Content-Length","0"))
-            if not 0 < size <= 12000:
+            if not 0 < size <= 32000:
                 raise ValueError
             body = json.loads(self.rfile.read(size))
             if self.path == "/api/prices":
@@ -179,6 +335,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             model, question = body["model"], body["question"]
             language = body.get("language", "")
+            prior = validated_chat_history(body.get("history", []))
             if not isinstance(language, str) or (self.path == "/api/translate" and not 0 < len(language.strip()) <= 40):
                 raise ValueError
             if model not in MODELS or not isinstance(question, str) or not 0 < len(question.strip()) <= 2000:
@@ -196,16 +353,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/translate":
                 self.send_json(200, {"answer": translate(question.strip(), language.strip()), "tools": [{"name": "cevir"}]})
             elif language.strip():
-                result = answer(MODELS[model], question.strip(), model_key=model, language=language.strip())
+                result = answer(MODELS[model], question.strip(), model_key=model, language=language.strip(), prior=prior)
                 if not any(tool["name"] in ("sonuc_getir", "model_karsilastir") for tool in result["tools"]):
                     result["answer"] = translate(result["answer"], language.strip())
                     result["tools"].append({"name": "cevir"})
                 self.send_json(200, result)
             else:
-                self.send_json(200, answer(MODELS[model], question.strip(), model_key=model))
-        except (URLError, TimeoutError):
+                self.send_json(200, answer(MODELS[model], question.strip(), model_key=model, prior=prior))
+        except (URLError, TimeoutError, HTTPException):
             self.send_json(503, {"error":"Seçilen modele ulaşılamadı. Ollama ve model kurulumunu kontrol et."})
-        except (ValueError, KeyError):
+        except (ValueError, KeyError, TypeError):
             self.send_json(502, {"error":"Model geçerli bir yanıt veremedi."})
 
 if __name__ == "__main__":

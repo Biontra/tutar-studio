@@ -54,3 +54,42 @@ class BenchmarkAnswerTests(unittest.TestCase):
                                   infer=lambda *_: '{"answer":"%999"}')
         self.assertIn("doğrulanmış TUTAR verisi yok", reply["answer"])
         self.assertNotIn("%", reply["answer"])
+
+    def test_known_model_does_not_silently_replace_unknown_variant(self):
+        answer = studio.answer("qwen", "Wan 3.0 ve Kling 4.0 arasında genel karakteri koruma farkı kaç yüzde puan?")
+        self.assertIn("Kling 4.0", answer["answer"])
+        self.assertNotIn("Fark:", answer["answer"])
+        self.assertEqual(answer["tools"], [])
+
+    def test_exact_seedance_variant_only(self):
+        answer = studio.answer("qwen", "Seedance 2.0 Mini ile Seedance 2.5 ortak komutlarda karakteri koruma farkı kaç yüzde puan?")
+        self.assertIn("Seedance 2.5", answer["answer"])
+        self.assertEqual(answer["tools"], [])
+
+    def test_difference_is_computed_for_same_metric_only(self):
+        question = ("Wan 3.0 ve Grok Video v1.5 Lite: komutu uygulama yüzdesi ve ortak komutlarda "
+                    "karakteri koruma oranı için aradaki fark kaç yüzde puan?")
+        answer = studio.answer("qwen", question)
+        self.assertIn("Komutu uygulama · Fark: 0,9 yüzde puan", answer["answer"])
+        self.assertIn("Ortak komutlarda karakteri koruma · Fark: 2,5 yüzde puan", answer["answer"])
+        self.assertEqual(len(answer["tools"]), 4)
+
+    def test_one_model_two_different_metrics_not_subtracted(self):
+        answer = studio.answer("qwen", "Wan 3.0 için komutu uygulama oranı ve genel karakteri koruma oranı arasındaki fark kaç?")
+        self.assertNotIn("Fark:", answer["answer"])
+        self.assertEqual(len(answer["tools"]), 2)
+
+    def test_checklist_still_works_if_model_disconnects(self):
+        from http.client import RemoteDisconnected
+        def offline(*_):
+            raise RemoteDisconnected()
+        answer = studio.answer("qwen", "Zor seviye el ve parmak kontrolü için bir örnek getir.", infer=offline)
+        self.assertEqual(answer["tools"][0]["arguments"], {"kategori":"el-parmak","zorluk":3})
+        self.assertEqual(answer["tools"][0]["result"]["id"], "bio-108")
+        self.assertEqual(answer["tools"][0]["source"], "validated_input")
+
+    def test_wrong_model_checklist_parameters_are_not_executed(self):
+        answer = studio.answer("llama", "Zor seviye el ve parmak kontrolü için bir örnek getir.",
+                               infer=lambda *_: '{"tool_calls":[{"name":"kontrol_ornegi_getir","arguments":{"kategori":"yüz-kimlik","zorluk":1}}]}')
+        self.assertEqual([t["arguments"] for t in answer["tools"]], [{"kategori":"el-parmak","zorluk":3}])
+        self.assertIn("Açık örnek", answer["answer"])

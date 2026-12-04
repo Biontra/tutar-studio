@@ -16,6 +16,11 @@ OTHER_METRIC = re.compile(r"\b(?:fps|kare\s+hızı|gecikme|işlem\s+süresi|üre
 MEASUREMENT = re.compile(r"yüzde\w*|oran\w*|puan\w*|istatistik\w*|kaç\s+(?:kontrol|tane|adet)|kontrol\s+(?:sayısı|adedi)|toplam\w*|score|percent")
 NUMERIC_PROSE = re.compile(r"\d|\byüzde\b|\b(?:iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yüz|bin|milyon)\b", re.I)
 MODEL_VARIANT = r"(?![\w]|\.\d|\s+(?:turbo|pro|lite|mini|fast|flash|ultra|plus|max)\b)"
+VERSIONED_FAMILY = re.compile(
+    r"(?<!\w)(?:kling|wan|seedance|grok(?:\s+video)?|gemini(?:\s+omni(?:\s+flash)?)?)"
+    r"\s+v?\d+(?:\.\d+)*(?:\s+(?:turbo|pro|lite|mini|fast|flash|ultra|plus|max))?\b"
+)
+DIFFERENCE = re.compile(r"\bfark\w*|\bdifference\b|\bpercentage points\b")
 LABELS = {
     "Turkish": ("Komutu uygulama", "Genel karakteri koruma", "Ortak komutlarda karakteri koruma", "Fark", "yüzde puan"),
     "English": ("Prompt following", "Overall character retention", "Character retention on shared prompts", "Difference", "percentage points"),
@@ -50,6 +55,8 @@ def resolve(question, language="Turkish"):
         match = re.search(r"(?<!\w)" + re.escape(name.casefold()) + MODEL_VARIANT, text)
         if match:
             models.append((match.start(), key))
+    matched_positions = {start for start, _ in models}
+    unknown = [match for match in VERSIONED_FAMILY.finditer(text) if match.start() not in matched_positions]
     models = [key for _, key in sorted(models)]
     shared = SHARED_SCOPE.search(text)
     identity = IDENTITY.search(text)
@@ -57,6 +64,9 @@ def resolve(question, language="Turkish"):
     rank = RANK.search(text)
     if not (rank or MEASUREMENT.search(text) or (models and (motion or identity))):
         return None
+    if unknown:
+        variants = ", ".join(dict.fromkeys(question[m.start():m.end()] for m in unknown))
+        return response(f"{variants}: {NO_DATA}")
 
     positions = {}
     if motion:
@@ -75,8 +85,9 @@ def resolve(question, language="Turkish"):
 
     labels = LABELS.get(language, LABELS["Turkish"])
     metric_label = dict(zip((PROMPT, RETENTION, SHARED), labels))
-    tools, lines, verified = [], [], []
+    tools, lines = [], []
     for metric in metrics:
+        verified = []
         name = "sonuc_getir" if models else "model_karsilastir"
         args_list = [{"olcut": metric, "model": key} for key in models] if models else [{"olcut": metric}]
         for args in args_list:
@@ -99,13 +110,16 @@ def resolve(question, language="Turkish"):
                              for row in data if row["sira"] <= count and row["model"] in araclar.MODEL_NAMES)
             else:
                 lines.append(f"{metric_label[metric]}: {NO_DATA}")
+        if len(models) == 2 and len(verified) == 2 and DIFFERENCE.search(text):
+            difference = abs(Decimal(str(verified[0])) - Decimal(str(verified[1])))
+            value = f"{difference:.1f}"
+            prefix = f"{metric_label[metric]} · " if len(metrics) > 1 else ""
+            lines.append(f"{prefix}{labels[3]}: {value if language == 'English' else value.replace('.', ',')} {labels[4]}.")
+    if len(models) == 1 and len(metrics) > 1 and DIFFERENCE.search(text):
+        lines.append("Bunlar ayrı ölçütler; aynı ölçütte iki model olmadan karşılaştırma farkı vermiyorum.")
     unmeasured = OTHER_METRIC.search(text)
     if unmeasured:
         lines.append(f"{unmeasured[0].capitalize()} için doğrulanmış TUTAR verisi yok.")
-    if len(verified) == 2 and "fark" in text:
-        difference = abs(Decimal(str(verified[0])) - Decimal(str(verified[1])))
-        value = f"{difference:.1f}"
-        lines.append(f"{labels[3]}: {value if language == 'English' else value.replace('.', ',')} {labels[4]}.")
     return response("\n".join(lines) or NO_DATA, tools)
 
 

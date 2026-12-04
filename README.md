@@ -25,6 +25,14 @@ same directory. Register it there with
 `TUTAR_QWEN_MODEL=tutar-qwen-q4km TUTAR_PORT=8732 python3 studio/studio.py`.
 You can also set `TUTAR_QWEN_MODEL=qwen3:4b-instruct` to try the base model.
 
+## Unified Studio
+
+The local interface now accepts benchmark questions, verified credit lookups, image/clip comparison and optional voice in one conversation. Clip comparison samples frames; it does not listen to the clip or guarantee identity consistency. Frame comparison needs Pillow and a local vision model. Microphone transcription uses `whisper-cli` and the file named by `TUTAR_WHISPER_MODEL`; read-aloud currently uses macOS `say`. These optional components do not affect benchmark lookup.
+
+If Ollama is unavailable, Studio can optionally talk to a locally managed llama.cpp text-model router bound to `127.0.0.1:8738`. Set `TUTAR_TEXT_RUNTIME=llama-router` and point `TUTAR_TEXT_KEY_FILE` to a private local file containing the router API key. Set `TUTAR_QWEN_MODEL` and `TUTAR_LLAMA_MODEL` to the configured model aliases. Keep the router private and do not commit the key, private data or weights.
+
+For a no-install public text-only experiment, see the [browser pilot](https://biontra.github.io/tutar-browser.html). The first model download is 2.5 GB; uploaded clips and voice are not part of that pilot.
+
 ## Architecture
 
 ```mermaid
