@@ -80,7 +80,9 @@ and machine-local caches.
 
 ## Delivery and evidence
 
-[Watch the 17-second Studio demo](docs/media/studio-demo.mp4). The current interface compares Wan 3.0 and Grok Video v1.5 Lite on character retention for shared prompts. Studio reads the scores from SQLite and shows a difference of 2.5 percentage points.
+[Download the narrated Week 5 Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4). It shows a model-driven benchmark lookup, an example credit query, sampled frame checks, and local voice controls. This is a recording, not a public inference endpoint. The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) remains available.
+
+The visual-check example uses a cropped excerpt of [Tears of Steel](https://mango.blender.org/about/), directed by Ian Hubert and produced by the Blender Foundation, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution is also visible in the recording.
 
 - [Data provenance, split and review](docs/data-quality.md)
 - [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
