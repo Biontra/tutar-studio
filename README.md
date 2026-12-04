@@ -73,10 +73,26 @@ unnecessary requests. This does not measure video analysis.
 | Format errors / 42 | 13 | 1 | 4 | 3 |
 | Unnecessary tool calls | 3 | 1 | 1 | 2 |
 
-The current local default is fine-tuned Qwen. Its structured output became
-more reliable after training, while tool selection and argument accuracy
-declined on this held-out set. The Llama metrics come from the archived Colab run. The local models use
-the verified Qwen and Llama LoRA adapters registered in Ollama.
+Qwen improved output formatting but selected the right tool and arguments
+less often on the Colab split. Llama improved tool selection and argument
+accuracy on that split. Qwen stays the default in Studio.
+
+### Separate checks on the released Studio
+
+| Check | Observed result |
+|---|---|
+| Qwen on 12 new Turkish scenarios, base → LoRA | Correct answers **4/12 → 7/12**; valid JSON **6/12 → 12/12**; exact tool and arguments **5/8 → 4/8** |
+| Studio with verified SQLite routing, same 12 scenarios | **12/12** correct answers; **0** unsupported numeric answers |
+| Local app regressions | **32** Python tests and **6** clip consistency checks passed |
+| Separate Qwen3-VL 2B LoRA experiment | **55/60** state decisions correct; **17/20** synthetic image pairs fully correct |
+
+The 12/12 is an **application** result, not a new score for either text model.
+Studio now rejects unsupported model versions and compares like-for-like
+metrics. In the local checklist smoke test, Qwen chose the requested category
+and difficulty; Llama initially chose the wrong difficulty, and Studio
+corrected it using the explicit request. No text model was retrained for
+these fixes. The visual experiment measures synthetic frame-pair decisions,
+not full video analysis. See the [evaluation notes](docs/evaluation.md).
 
 ## Data sources
 
@@ -88,7 +104,7 @@ and machine-local caches.
 
 ## Delivery and evidence
 
-[Download the narrated Week 5 Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4). It shows a model-driven benchmark lookup, an example credit query, sampled frame checks, and local voice controls. This is a recording, not a public inference endpoint. The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) remains available.
+[Download the narrated Week 5 Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4). It shows a verified benchmark lookup, an example credit query, sampled frame checks, and local voice controls. This is a recording, not a public inference endpoint. The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) remains available.
 
 The visual-check example uses a cropped excerpt of [Tears of Steel](https://mango.blender.org/about/), directed by Ian Hubert and produced by the Blender Foundation, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution is also visible in the recording.
 
@@ -115,7 +131,7 @@ retrieved Wan 3.0’s character retention score of 92.1% (281/305).
 
 Run the local regression tests with `python3 -B -m unittest discover -s tests`.
 See the [contributor notes](docs/contributor-notes.md) for filename exceptions,
-Git exclusions, and the proposed licensing scope.
+Git exclusions, and the licensing scope.
 
 ## License
 

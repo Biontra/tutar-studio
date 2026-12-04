@@ -101,3 +101,31 @@ from a different metric. The application-layer rerun had zero such cases.
 Studio resolved the measurement requests and formatted the SQLite results
 directly. These are application results, separate from the unchanged raw
 model scores above.
+
+
+## Release checks: model output vs. application validation
+
+The local llama.cpp runner was smoke-tested using the released merged Qwen
+GGUF and the Llama model with its LoRA adapter. On an explicit hard
+hand/finger checklist request, Qwen chose `el-parmak`, difficulty 3; Llama
+initially chose difficulty 2. The updated Studio validated the requested
+category and difficulty and retrieved the same difficulty-3 public record
+for both. This is a single runtime check, not a new comparative benchmark.
+
+Application regression checks also covered unsupported model variants
+(Kling 4.0 and Seedance 2.5), separate comparison of each metric, and
+returning a verified checklist when the model service disconnects.
+The release passed 32 Python tests and six JavaScript clip consistency
+checks. Neither text model was retrained for these changes.
+
+## Separate visual experiment: synthetic frame pairs
+
+A local Qwen3-VL 2B LoRA pilot used 117 synthetic pairs for training, 16 for
+validation and 20 for testing, with character and scene templates separated by
+split. Each test pair had three state labels: hair, clothing and neck
+accessory. The adapted model returned 19/20 valid JSON outputs, 55/60 correct
+state decisions and 17/20 fully correct pairs. An always-unchanged rule
+would get 38/60 states right. The base model returned 0/20 outputs in the
+required format, so this strict-format check does not establish its underlying
+visual accuracy. The synthetic result does not measure real-video accuracy,
+sound analysis or the quality of color descriptions.
