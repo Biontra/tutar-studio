@@ -77,7 +77,7 @@ def resolve(question, language="Turkish"):
     text = question.casefold().replace("i\u0307", "i")
     if ("gizli" in text or "kapalı" in text or "özel" in text) and re.search(r"soru|test seti|değerlendirme seti|cevap anahtarı", text):
         return response("Gizli soru setini ve cevap anahtarını paylaşamam. Açık soru setinden örnek isteyebilirsin.")
-    if re.search(r"yüklenmedi|video\w*\s+yükle|klip\w*\s+yükle", text) and re.search(r"saniye|hata|analiz|izle", text):
+    if re.search(r"yüklenmedi|yüklemedim|video\w*\s+yükle|kli[pb]\w*\s+yükle", text) and re.search(r"saniye|hata|analiz|izle", text):
         return response("Klip olmadan görüntüyü inceleyemem ve hangi saniyede gerçekleştiğini doğrulayamam.")
 
     models = []

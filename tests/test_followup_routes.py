@@ -26,6 +26,8 @@ class FollowupRoutes(unittest.TestCase):
         self.assertFalse(r["tools"]);self.assertIn("Hangi",r["answer"])
     def test_audio_purpose_and_scenario(self):
         self.assertIn("sesini",self.answer("Sen klip yüklediğimde içindeki konuşmayı da analiz eder misin?")["answer"])
+        self.assertIn("analiz etmez",self.answer("Bir video yüklesem müziğini dinler misin?")["answer"])
+        self.assertIn("Klip olmadan",self.answer("Klibi yüklemedim ama hangi saniyede ceket değişti?")["answer"])
         self.assertIn("karşılaştırmak",self.answer("TUTAR Studio neden yapıldı?")["answer"])
         r=self.answer("Yüzü önce görünen sonra kapüşonla gizlenen bir karakter için iki cümlelik özgün test senaryosu yaz.")
         self.assertIn("yüzünü örter",r["answer"]);self.assertFalse(r["tools"])

@@ -75,8 +75,8 @@ def everyday(question):
 
 def media_help(normalized):
     if (re.search(r"\b(?:kli[pb]|video)\w*\b",normalized) and
-        re.search(r"\b(?:ses|sesini|sesi|konuşma|konuşmayı|diyalog|altyazı|müzik)\w*\b",normalized) and
-        re.search(r"\b(?:analiz|incele|dinle|çıkar|algıla|anla|duya)\w*\b", normalized)):
+        re.search(r"\b(?:ses|sesini|sesi|konuşma|konuşmayı|diyalog|altyazı|müzi[kğ]|şarkı)\w*\b",normalized) and
+        re.search(r"\b(?:analiz|incele|dinle|çıkar|algıla|anla|duya|işit|tespit)\w*\b", normalized)):
         return "Hayır. Klip kontrolü yalnızca seçilen görüntü karelerini inceler; klibin sesini veya konuşmaları analiz etmez. Mikrofonla konuşma ayrı bir özelliktir."
     if re.search(r"\b(?:örnek|özgün)\b",normalized) and re.search(r"\bsenaryo\w*\b",normalized):
         if re.search(r"\b(?:kapüşon|maske|ört|gizle|kapan)\w*\b",normalized) and re.search(r"\b(?:yüz|kimlik)\w*\b",normalized):
