@@ -6,7 +6,7 @@ and retrieves example checks from the public question set.
 
 ## Try TUTAR Studio
 
-- **[Open the live Studio for review](https://tree-stays-oops-modification.trycloudflare.com/)** — full Studio in the portfolio’s visual style. This temporary preview needs no model download; ask the maintainer for access. Available while the demo host is running.
+- **[Open the live Studio for review](https://tree-stays-oops-modification.trycloudflare.com/)** — full Studio in the portfolio’s visual style. No sign-in or model download. This temporary preview is available while the demo host is running.
 - **[Open the live text demo](https://biontra.github.io/tutar-browser.html)** — runs Qwen in your browser. First load downloads about 2.5 GB. No voice or media uploads.
 - **[Watch the full Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4)** — recorded walkthrough of benchmark lookup, credit queries, clip checks, and voice.
 - **[Run the full Studio locally](#run-locally)** · **[See evaluation results](#training-and-evaluation)**
