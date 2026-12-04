@@ -25,3 +25,13 @@ python3 -B scripts/prepare-dataset.py --output /path/to/new/train.jsonl
 The source audit identified two author references in the original train file and five in the private holdout. The training-only release candidate generalizes the two train references and passed regex checks for email, telephone/ID patterns, credentials, private links and known author identifiers. The raw human source, combined file, review ledger, held-out prompts and per-turn predictions are excluded from the release candidate. Pattern scanning cannot establish the absence of every possible identifier or the rights status of all material.
 
 The exact training and holdout snapshots remain local. The sanitized publication candidate differs from the historical training snapshot in two rows and has not been used for retraining.
+
+## Chat v5: new training-data candidate
+
+The local v5 candidate combines the original 265 training conversations with
+335 new synthetic conversations, for 600 total. The published
+[317-row synthetic supplement](datasets/tutar-chat-v5/README.md) excludes 18
+rows with question-set excerpts, the original training snapshot, and both
+holdouts (29 original human conversations and 55 synthetic conversational tests).
+No adapter was retrained on v5. Historical scores in the README and evaluation
+notes are unchanged.
