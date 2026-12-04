@@ -4,6 +4,12 @@ TUTAR Studio is a local assistant for a video-generation benchmark. It retrieves
 recorded model results, compares prompt-following and character-retention scores,
 and retrieves example checks from the public question set.
 
+## Try TUTAR Studio
+
+- **[Open the live text demo](https://biontra.github.io/tutar-browser.html)** — runs Qwen in your browser. First load downloads about 2.5 GB. No voice or media uploads.
+- **[Watch the full Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4)** — recorded walkthrough of benchmark lookup, credit queries, clip checks, and voice.
+- **[Run the full Studio locally](#run-locally)** · **[See evaluation results](#training-and-evaluation)**
+
 ## Run locally
 
 Requirements: Python 3.10+ and Ollama running on the same machine.
@@ -30,8 +36,6 @@ You can also set `TUTAR_QWEN_MODEL=qwen3:4b-instruct` to try the base model.
 The local interface now accepts benchmark questions, verified credit lookups, image/clip comparison and optional voice in one conversation. Clip comparison samples frames; it does not listen to the clip or guarantee identity consistency. Frame comparison needs Pillow and a local vision model. Microphone transcription uses `whisper-cli` and the file named by `TUTAR_WHISPER_MODEL`; read-aloud currently uses macOS `say`. These optional components do not affect benchmark lookup.
 
 If Ollama is unavailable, Studio can optionally talk to a locally managed llama.cpp text-model router bound to `127.0.0.1:8738`. Set `TUTAR_TEXT_RUNTIME=llama-router` and point `TUTAR_TEXT_KEY_FILE` to a private local file containing the router API key. Set `TUTAR_QWEN_MODEL` and `TUTAR_LLAMA_MODEL` to the configured model aliases. Keep the router private and do not commit the key, private data or weights.
-
-For a no-install public text-only experiment, see the [browser pilot](https://biontra.github.io/tutar-browser.html). The first model download is 2.5 GB; uploaded clips and voice are not part of that pilot.
 
 ## Architecture
 
@@ -104,14 +108,13 @@ and machine-local caches.
 
 ## Delivery and evidence
 
-[Download the narrated Week 5 Studio demo (35 seconds, MP4)](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4). It shows a verified benchmark lookup, an example credit query, sampled frame checks, and local voice controls. This is a recording, not a public inference endpoint. The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) remains available.
+The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) is also available.
 
 The visual-check example uses a cropped excerpt of [Tears of Steel](https://mango.blender.org/about/), directed by Ian Hubert and produced by the Blender Foundation, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution is also visible in the recording.
 
 - [Data provenance, split and review](docs/data-quality.md)
 - [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
 - [Fine-tune portfolio page](docs/fine-tune.html)
-- [Current repository](https://github.com/Biontra/tutar-studio)
 
 The local delivery directory is `outputs/delivery/`. It holds the two model
 cards and adapter packages, a sanitized training release candidate, separately
