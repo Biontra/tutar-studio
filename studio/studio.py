@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 
 import araclar
 import benchmark_answers
+import chat_replies
 import frame_compare
 import local_voice
 
@@ -177,7 +178,7 @@ def answer(model, question, infer=generate, model_key=None, language=None, prior
     normalized = " ".join(re.sub(r"[^\w\s]", " ", question.casefold()).split())
     project_purpose = "Kaan, TUTAR Studio’yu video üretim modellerini karşılaştırmak için geliştirdi. Asistan, bir modelin karakteri ne kadar tutarlı koruduğunu ve verilen komutu ne kadar iyi uyguladığını kayıtlı test sonuçlarıyla gösteriyor."
     purpose = re.fullmatch(r"(?:(?:peki|ya) )?(?:hangi amaçla (?:yaptı|geliştirdi|kurdu)|ne amaçla (?:yaptı|geliştirdi|kurdu)|neden (?:yaptı|geliştirdi|kurdu)|niye (?:yaptı|geliştirdi|kurdu)|bunu neden yaptı|ne için yaptı)", normalized)
-    explicit_purpose = re.fullmatch(r"(?:(?:kaan )?tutar(?: studio)?(?: yu| yı| ı| u)? (?:neden|niye|ne amaçla|hangi amaçla|ne için) (?:yaptı|geliştirdi|kurdu)|tutar(?: studio)?(?: nun| nın)? amacı ne(?:dir)?)", normalized)
+    explicit_purpose = re.fullmatch(r"(?:(?:kaan )?tutar(?: studio)?(?: yu| yı| ı| u)? (?:neden|niye|ne amaçla|hangi amaçla|ne için) (?:yaptı|geliştirdi|kurdu|yapıldı|geliştirildi|kuruldu)|tutar(?: studio)?(?: nun| nın)? amacı ne(?:dir)?)", normalized)
     if explicit_purpose:
         return {"answer": project_purpose, "tools": []}
     if purpose:
@@ -206,7 +207,11 @@ def answer(model, question, infer=generate, model_key=None, language=None, prior
         return {"answer": greeting, "tools": []}
     if "higgsfield" in normalized and re.search(r"fiyat|ücret|kredi|ucuz|cost|price", normalized):
         return price_answer(question)
-    verified = benchmark_answers.resolve(question, language or "Turkish")
+    bounded = chat_replies.everyday(question) or chat_replies.media_help(normalized)
+    if bounded is not None:
+        return {"answer": bounded, "tools": []}
+    benchmark_question = benchmark_answers.with_recent_model(question, prior)
+    verified = benchmark_answers.resolve(benchmark_question, language or "Turkish")
     if verified is not None:
         return verified
     history = [{"role":"system","content":SYSTEM + " " + IDENTITY + " Seçili taban modeli: " + PROVIDERS.get(model_key, "belirtilmedi") + "."},*prior,{"role":"user","content":question}]

@@ -52,6 +52,27 @@ def benchmark_context(question):
                 or MOTION.search(question) or IDENTITY.search(question) or SHARED_SCOPE.search(question))
 
 
+def with_recent_model(question, prior):
+    text = question.casefold()
+    if not prior or len(question) > 110 or BENCHMARK_FAMILY.search(text) or RANK.search(text):
+        return question
+    if not (MOTION.search(text) or IDENTITY.search(text) or SHARED_SCOPE.search(text)):
+        return question
+    if not (MEASUREMENT.search(text) or re.search(r"\b(?:peki|bunun|onun|aynı modelin)\b", text)):
+        return question
+    recent_user = next((m["content"] for m in reversed(prior) if m.get("role") == "user"), "")
+    recent_assistant = next((m["content"] for m in reversed(prior) if m.get("role") == "assistant"), "")
+    if not benchmark_context(recent_user.casefold()) and not ("%" in recent_assistant and benchmark_context(recent_assistant.casefold())):
+        return question
+    history = f"{recent_user}\n{recent_assistant}".casefold()
+    spans = [(m.start(), name) for name in araclar.MODEL_NAMES.values()
+             for m in re.finditer(r"(?<!\w)" + re.escape(name.casefold()) + MODEL_VARIANT, history)]
+    if any(m.start() not in {x[0] for x in spans} for m in VERSIONED_FAMILY.finditer(history)):
+        return question
+    names = {x[1] for x in spans}
+    return f"{next(iter(names))} {question}" if len(names) == 1 else question
+
+
 def resolve(question, language="Turkish"):
     text = question.casefold().replace("i\u0307", "i")
     if ("gizli" in text or "kapalı" in text or "özel" in text) and re.search(r"soru|test seti|değerlendirme seti|cevap anahtarı", text):
