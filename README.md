@@ -116,3 +116,7 @@ retrieved Wan 3.0’s character retention score of 92.1% (281/305).
 Run the local regression tests with `python3 -B -m unittest discover -s tests`.
 See the [contributor notes](docs/contributor-notes.md) for filename exceptions,
 Git exclusions, and the proposed licensing scope.
+
+## License
+
+The original Studio application source and project-authored tests are licensed under [MIT](LICENSE). Benchmark and training data (including the SQLite database), model weights and adapters, training notebooks, demo media, and third-party materials are not covered by this license. See their respective terms where applicable.
