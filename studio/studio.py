@@ -175,6 +175,12 @@ def checklist_from_db(args, source="validated_input"):
 
 def answer(model, question, infer=generate, model_key=None, language=None, prior=()):
     normalized = " ".join(re.sub(r"[^\w\s]", " ", question.casefold()).split())
+    if re.fullmatch(r"(?:peki )?(?:sen(?:in)? )?(?:kaç parametren var|parametre sayın kaç|kaç milyar parametrelisin|kaç parametrelisin|how many parameters do you have|what is your parameter count)", normalized):
+        info = {"qwen": ("Qwen3 4B", "4"), "llama": ("Llama 3.2 3B", "3")}.get(model_key)
+        if info is None:
+            return {"answer": "Önce hangi Studio modelini sorduğunu belirt.", "tools": []}
+        label, count = info
+        return {"answer": f"Seçili taban model {label}: yaklaşık {count} milyar parametre. Bu, taban modelin boyutu; LoRA ile eğitilen parametre sayısı değil.", "tools": []}
     if re.search(r"\b(?:seni kim (?:yaptı|geliştirdi|eğitti)|kimsin|hangi model(?:sin)?|who (?:made|built|created) you|tutar(?: ı|i|i ni| ın| benchmarkını| studio yu)? kim (?:yaptı|geliştirdi))\b", normalized):
         provider = PROVIDERS.get(model_key)
         return {"answer": IDENTITY + (f" Seçili taban modeli: {provider}." if provider else ""), "tools": []}
