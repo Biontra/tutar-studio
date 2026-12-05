@@ -1,174 +1,53 @@
-# TUTAR Studio
+<h1 align="center">TUTAR Studio</h1>
 
-A chat assistant for comparing video-generation models on character consistency and prompt following.
+<h3 align="center">Ask which video model keeps a character consistent. Answers come from measured data, not guesses.</h3>
 
-## Live Studio
+<p align="center">
+  <a href="https://biontra.github.io/tutar-browser.html"><img src="https://img.shields.io/badge/Try%20it-in%20your%20browser-b5372b?style=for-the-badge" alt="Try the text-only demo in your browser"></a>
+  <a href="https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507"><img src="https://img.shields.io/badge/Models-Hugging%20Face-444c56?style=for-the-badge&logo=huggingface" alt="Models on Hugging Face"></a>
+</p>
 
-**[Open the live demo](https://tree-stays-oops-modification.trycloudflare.com/)** · [Watch the 35-second demo](https://raw.githubusercontent.com/Biontra/tutar-studio/main/docs/media/studio-demo-week5.mp4)
+<p align="center">
+  <img src="docs/media/studio-demo.gif" alt="TUTAR Studio: a checklist item is fetched, a credit question is answered from published prices, then a reference image and a clip are compared frame by frame for hair, clothing and accessories" width="820">
+</p>
 
-The live link needs no sign-in or download. It is temporary; if the host is offline, the recording still works.
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="200"><h1>12/12</h1><b>Studio answers right</b><br><sub>12 new Turkish questions, verified SQLite lookup, 0 made-up numbers</sub></td>
+    <td align="center" valign="top" width="200"><h1>13 → 1</h1><b>Format errors</b><br><sub>Qwen 4B before and after fine-tuning, 42 held-out turns</sub></td>
+    <td align="center" valign="top" width="200"><h1>2</h1><b>Fine-tuned models</b><br><sub>Qwen 3 4B and Llama 3.2 3B LoRA adapters, both published</sub></td>
+    <td align="center" valign="top" width="200"><h1>51</h1><b>Tests</b><br><sub>local regression tests, all passing</sub></td>
+  </tr>
+</table>
 
-**Try asking:** “Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?” To test a follow-up, ask “Seni kim yaptı?” and then “Hangi amaçla yaptı?” in the same chat.
+## What it does
 
-<details>
-<summary>What you can do in Studio</summary>
+- **Benchmark answers:** ask about a model's character consistency or prompt following; the number comes from the TUTAR benchmark database, never from the language model.
+- **Clip check:** upload a reference image and a clip; Studio samples frames and compares hair, clothing and accessories. It does not listen to audio or promise full identity checks.
+- **Credit lookup:** published example credit costs for matching duration, resolution and model version. It never starts a generation.
+- **Voice (optional):** speak your question, hear the answer.
 
-The Studio interface accepts benchmark questions, verified credit lookups, image/clip comparison and optional voice in one conversation. Clip comparison samples frames; it does not listen to the clip or guarantee identity consistency. Frame comparison needs Pillow and a local vision model. Microphone transcription uses `whisper-cli` and the file named by `TUTAR_WHISPER_MODEL`; read-aloud currently uses macOS `say`. These optional components do not affect benchmark lookup.
+**Try asking:** “Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?” The answer is **92.1%**, read from the bundled data. The interface is in Turkish.
 
-The [text-only browser demo](https://biontra.github.io/tutar-browser.html) runs Qwen on your device (about 2.5 GB on first load). It does not support voice or media uploads.
+## Honest results
 
-</details>
+Fine-tuning helped formatting more than tool choice. Qwen made fewer format errors (13 → 1) but picked the right tool less often (9/12 → 6/12); Llama picked the right tool more often (0/12 → 4/12). That is why Studio checks every number against the database itself. The 12/12 is an **application** result, not a model score.
 
-## Training and evaluation
-
-| Check | Main takeaway |
-|---|---|
-| Qwen fine-tune | Fewer format errors (13 → 1), but fewer correct tool choices (9/12 → 6/12). |
-| Llama fine-tune | More correct tool choices (0/12 → 4/12). |
-| Studio data lookup | 12/12 correct on the application test. This is not a model score. |
-
-The [chat v5 data update](docs/datasets/tutar-chat-v5/README.md) publishes **317 synthetic examples** from a **600-conversation local training candidate**. The models have **not** been retrained on it.
-
-<details>
-<summary>Full evaluation tables and test limitations</summary>
-
-The two Colab notebooks use the same 265 training conversations and 29 held-out
-conversations. The held-out set contains 42 assistant turns, 12 requiring tools.
-The notebooks export the LoRA adapter, per-turn predictions, and the evaluation
-report. The benchmark asks about tool selection, arguments, formatting, and
-unnecessary requests. This does not measure video analysis.
-
-| Metric | Qwen base | Qwen fine-tuned | Llama base | Llama fine-tuned |
-|---|---:|---:|---:|---:|
-| Correct tool selection / 12 | 9 | 6 | 0 | 4 |
-| Correct tool and arguments / 12 | 7 | 5 | 0 | 4 |
-| Format errors / 42 | 13 | 1 | 4 | 3 |
-| Unnecessary tool calls | 3 | 1 | 1 | 2 |
-
-Qwen improved output formatting but selected the right tool and arguments
-less often on the Colab split. Llama improved tool selection and argument
-accuracy on that split. Qwen stays the default in Studio.
-
-**Separate checks on the released Studio**
-
-| Check | Observed result |
-|---|---|
-| Qwen on 12 new Turkish scenarios, base → LoRA | Correct answers **4/12 → 7/12**; valid JSON **6/12 → 12/12**; exact tool and arguments **5/8 → 4/8** |
-| Studio with verified SQLite routing, same 12 scenarios | **12/12** correct answers; **0** unsupported numeric answers |
-| Local app regressions | **32** Python tests and **6** clip consistency checks passed |
-| Separate Qwen3-VL 2B LoRA experiment | **55/60** state decisions correct; **17/20** synthetic image pairs fully correct |
-
-The 12/12 is an **application** result, not a new score for either text model.
-Studio now rejects unsupported model versions and compares like-for-like
-metrics. In the local checklist smoke test, Qwen chose the requested category
-and difficulty; Llama initially chose the wrong difficulty, and Studio
-corrected it using the explicit request. No text model was retrained for
-these fixes. The visual experiment measures synthetic frame-pair decisions,
-not full video analysis. See the [evaluation notes](docs/evaluation.md).
-
-</details>
-
-<details>
-<summary>Model downloads and training data</summary>
-
-- [Qwen LoRA adapter](https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507)
-- [Llama LoRA adapter](https://huggingface.co/Biontra/Llama-3.2-3B-TUTAR)
-- [Qwen Q4_K_M GGUF](https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507-GGUF)
-- [Sanitized training data, manual access approval](https://huggingface.co/datasets/Biontra/tutar-studio-conversations)
-- [Chat v5 synthetic training supplement](docs/datasets/tutar-chat-v5/README.md)
-
-</details>
+Full tables, test limits and downloads: [`docs/results.md`](docs/results.md).
 
 ## Run locally
 
-Requirements: Python 3.10+ and Ollama running on the same machine.
+Needs Python 3.10+ and [Ollama](https://ollama.com).
 
-1. Install the base model with `ollama pull qwen3:4b-instruct`.
-2. From a verified training export, convert the Qwen PEFT adapter to a GGUF LoRA
-   adapter for Qwen3-4B-Instruct-2507. Create an Ollama Modelfile with
-   `FROM qwen3:4b-instruct` and `ADAPTER /absolute/path/to/adapter.f16.gguf`.
-   Register it with `ollama create tutar-qwen -f Modelfile`.
-3. Start the web app with `TUTAR_PORT=8732 python3 studio/studio.py` and open
-   [TUTAR Studio](http://127.0.0.1:8732/). On macOS, `studio/start-studio.command`
-   starts the app on the same port.
-4. Ask: **Wan 3.0’ın TUTAR’da genel karakteri koruma oranı kaç?** The
-   verified demo fetches **92.1%** from the bundled SQLite data.
-
-To run the published merged GGUF, place it and the included Modelfile in the
-same directory. Register it there with
-`ollama create tutar-qwen-q4km -f Modelfile`. From the Studio checkout, run
-`TUTAR_QWEN_MODEL=tutar-qwen-q4km TUTAR_PORT=8732 python3 studio/studio.py`.
-You can also set `TUTAR_QWEN_MODEL=qwen3:4b-instruct` to try the base model.
-
-<details>
-<summary>Optional runtimes, media tools, and architecture</summary>
-
-### Optional runtimes and media tools
-
-If Ollama is unavailable, Studio can optionally talk to a locally managed llama.cpp text-model router bound to `127.0.0.1:8738`. Set `TUTAR_TEXT_RUNTIME=llama-router` and point `TUTAR_TEXT_KEY_FILE` to a private local file containing the router API key. Set `TUTAR_QWEN_MODEL` and `TUTAR_LLAMA_MODEL` to the configured model aliases. Keep the router private and do not commit the key, private data or weights.
-
-### Architecture
-
-```mermaid
-flowchart LR
-    U[Browser] --> A[Local HTTP server]
-    A --> C[Verified measurement lookup]
-    C <--> D[(SQLite benchmark data)]
-    C --> A
-    A <--> M[Ollama for conversational requests]
-    A --> U
+```bash
+ollama pull qwen3:4b-instruct
+TUTAR_QWEN_MODEL=qwen3:4b-instruct TUTAR_PORT=8732 python3 studio/studio.py
 ```
 
-The server restricts tool names and arguments to the bundled schema. It reads
-SQLite in read-only mode. The public example set is available to the model
-through a dedicated lookup; the private evaluation set is not bundled.
-Basic greetings and canonical identity answers work when a model is unavailable.
-The results chart and benchmark answers use the recorded SQLite values.
-Studio resolves supported measurements before responding, formats the values
-directly, and asks for clarification if the metric is ambiguous.
-The response-language selector uses a local translation pass and checks that
-numbers, URLs and benchmark model names survive translation.
-The Higgsfield comparison retrieves published example credit values for matching
-durations, resolutions, and exact TUTAR model versions. It reports missing
-values and never starts a generation.
+Then open http://127.0.0.1:8732/. That runs the base model; to use the fine-tuned adapter, optional runtimes and the architecture, see [`docs/run-locally.md`](docs/run-locally.md).
 
-</details>
+## License
 
-## Sources and license
+The Studio application source and project-authored tests are [MIT](LICENSE). Benchmark and training data (including the SQLite database), model weights and adapters, training notebooks, demo media and third-party materials are not covered by this license.
 
-The original Studio application source and project-authored tests are licensed under [MIT](LICENSE). Benchmark and training data (including the SQLite database), model weights and adapters, training notebooks, demo media, and third-party materials are not covered by this license. See their respective terms where applicable.
-
-<details>
-<summary>Benchmark sources, demo attribution, and evidence</summary>
-
-- [TUTAR benchmark code and public results](https://github.com/Biontra/character-consistency-bench)
-- [Public NEXA question examples](https://github.com/nexa-lab-ai/nexa-bench/blob/main/sorular/Biontra.csv)
-
-The repository excludes raw conversations, training exports, model weights,
-and machine-local caches.
-
-The [earlier 17-second benchmark comparison](docs/media/studio-demo.mp4) is also available.
-
-The visual-check example uses a cropped excerpt of [Tears of Steel](https://mango.blender.org/about/), directed by Ian Hubert and produced by the Blender Foundation, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution is also visible in the recording.
-
-- [Data provenance, split and review](docs/data-quality.md)
-- [Base vs. fine-tuned evaluation and text-side spot check](docs/evaluation.md)
-- [Fine-tune portfolio page](docs/fine-tune.html)
-
-The local delivery directory is `outputs/delivery/`. It holds the two model
-cards and adapter packages, a sanitized training release candidate, separately
-held-out files, learning curves, and the Studio recording at
-`evidence/studio-demo.mp4`. The portfolio page plays the bundled recording. The standalone Qwen GGUF was
-also verified in Ollama 0.32.15 on December 4. Studio returned HTTP 200 and
-retrieved Wan 3.0’s character retention score of 92.1% (281/305).
-
-</details>
-
-<details>
-<summary>Development and regression tests</summary>
-
-Run the local regression tests with `python3 -B -m unittest discover -s tests`.
-See the [contributor notes](docs/contributor-notes.md) for filename exceptions,
-Git exclusions, and the licensing scope.
-
-</details>
+The demo uses a cropped excerpt of [Tears of Steel](https://mango.blender.org/about/) (Ian Hubert / Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Sources and evidence: [`docs/run-locally.md`](docs/run-locally.md#sources-demo-attribution-and-evidence).
