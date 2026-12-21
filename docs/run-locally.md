@@ -23,8 +23,6 @@ You can also set `TUTAR_QWEN_MODEL=qwen3:4b-instruct` to try the base model.
 
 The Studio interface accepts benchmark questions, verified credit lookups, image/clip comparison and optional voice in one conversation. Clip comparison samples frames; it does not listen to the clip or guarantee identity consistency. Frame comparison needs Pillow and a local vision model. Microphone transcription uses `whisper-cli` and the file named by `TUTAR_WHISPER_MODEL`; read-aloud currently uses macOS `say`. These optional components do not affect benchmark lookup.
 
-The [text-only browser demo](https://biontra.github.io/tutar-browser.html) runs Qwen on your device (about 2.5 GB on first load). It does not support voice or media uploads.
-
 ## Optional runtimes and media tools
 
 If Ollama is unavailable, Studio can optionally talk to a locally managed llama.cpp text-model router bound to `127.0.0.1:8738`. Set `TUTAR_TEXT_RUNTIME=llama-router` and point `TUTAR_TEXT_KEY_FILE` to a private local file containing the router API key. Set `TUTAR_QWEN_MODEL` and `TUTAR_LLAMA_MODEL` to the configured model aliases. Keep the router private and do not commit the key, private data or weights.
