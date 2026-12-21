@@ -3,7 +3,7 @@
 <h3 align="center">Ask which video model keeps a character consistent. Answers come from measured data, not guesses.</h3>
 
 <p align="center">
-  <a href="docs/media/studio-demo.mp4"><img src="https://img.shields.io/badge/Watch-the%20demo-b5372b?style=for-the-badge" alt="Watch the Studio demo video"></a>
+  <a href="https://biontra.github.io/assets/tutar-studio/studio-demo.mp4"><img src="https://img.shields.io/badge/Watch-the%20demo-b5372b?style=for-the-badge" alt="Watch the Studio demo video"></a>
   <a href="https://huggingface.co/Biontra/TUTAR-Qwen3-4B-Instruct-2507"><img src="https://img.shields.io/badge/Models-Hugging%20Face-444c56?style=for-the-badge&logo=huggingface" alt="Models on Hugging Face"></a>
 </p>
 
